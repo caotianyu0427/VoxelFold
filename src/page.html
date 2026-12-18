@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><title>VoxelFold · Local brain MRI</title>
+<meta name="description" content="Explore a brain MRI as a colored 3D model. Try a synthetic scan or open DICOM and NIfTI files locally in the browser. For noncommercial education.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23121b26'/%3E%3Cpath fill='%237be5cb' d='M4 12 20 4 36 12 20 20Z'/%3E%3Cpath d='m5 20 15 7 15-7M5 27l15 7 15-7' fill='none' stroke='%237be5cb' stroke-width='3'/%3E%3C/svg%3E">
+<style>/* styles */</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 38 40" width="34" height="36" fill="none" aria-hidden="true"><path fill="#75e1c5" d="m2 10 17-9 17 9-17 9z"/><path stroke="#75e1c5" stroke-width="3.4" stroke-linejoin="round" d="m3 17 16 8.6L35 17M3 24.6l16 8.6L35 24.6"/><path fill="#192830" d="m12 10 7-3.7 7 3.7-7 3.7z"/></svg>VoxelFold</div>
+<span class="mri mono">BRAIN MRI / 3D</span>
+<span class="spacer"></span><span class="local"><i data-i="lock"></i><span data-t="Local processing"></span></span>
+<button id="help" class="quiet"><i data-i="help"></i><span class="wide" data-t="Guide"></span></button>
+
+<button id="save" class="outline" disabled><i data-i="down"></i><span data-t="Export"></span></button>
+<button id="open" class="primary"><i data-i="plus"></i><span data-t="Open MRI"></span></button>
+</header>
+<main>
+<aside class="left">
+<div class="source">
+<div class="row"><h2 id="source"></h2><button class="quiet icon" id="clear" data-a="Clear scan"><i data-i="trash"></i></button></div>
+<div class="mono meta" id="dims"></div><div class="mono meta" id="space"></div>
+<div id="summary"></div>
+<button class="outline block" id="tryAI" hidden><i data-i="stack"></i>Try AI on this demo</button>
+</div>
+<div class="row"><h2><i data-i="stack"></i><span data-t="Surfaces"></span></h2><button id="showall" class="link" data-t="Show all"></button></div>
+<div id="atlasControls" hidden>
+<div class="group" id="presets" aria-label="Region visibility">
+<button data-preset="left">Left</button><button data-preset="right">Right</button><button data-preset="deep">Deep</button><button data-preset="fluid">Fluid</button>
+</div>
+<input id="filter" type="search" placeholder="Find a region" aria-label="Filter regions" autocomplete="off" spellcheck="false">
+<span id="noMatch" class="hint" hidden>No matching region</span>
+</div>
+<div id="layers"></div>
+<div id="noLayers" class="hint" hidden data-t="No 3D surfaces."></div>
+<div class="actions">
+<button id="adjust" class="outline block"><i data-i="sliders"></i><span data-t="Reconstruction"></span></button>
+<button id="map" class="quiet block"><i data-i="label"></i><span data-t="Add label map"></span></button>
+<button id="unmap" class="quiet block" hidden data-t="Remove label map"></button>
+</div>
+<div class="hint" id="hint"></div>
+</aside>
+<section id="stage">
+<canvas id="model" tabindex="0" data-a="Rotate and zoom the 3D model"></canvas>
+<div class="heads"><div id="active"><span class="live"></span><span id="kind"></span></div>
+<div class="group" id="tools">
+<button id="spin" data-a="Auto-rotate"><i data-i="play"></i></button>
+<button id="less" data-a="Zoom out"><i data-i="minus"></i></button>
+<button id="more" data-a="Zoom in"><i data-i="plus"></i></button>
+<button id="home" data-a="Fit view"><i data-i="fit"></i></button>
+</div></div>
+<div id="empty" hidden><h2 data-t="Explore your MRI locally"></h2>
+<p>DICOM · ZIP · NIfTI</p>
+<button id="emptyOpen" class="primary" data-t="Choose files"></button><button id="emptyDemo" class="outline" data-t="Open demo"></button></div>
+<div id="hiddenModel" hidden></div>
+<div id="warn" hidden><button id="warnButton"><i data-i="warn"></i><span id="warnText"></span></button></div>
+<div id="nav">
+<div class="group" id="views">
+<button data-v="0" data-t="Front"></button><button data-v="1" data-t="Right"></button><button data-v="2" data-t="Left"></button><button data-v="3" data-t="Back"></button><button data-v="4" data-t="Top"></button></div>
+<div class="hint" id="gesture" data-t="Drag to orbit · Scroll to zoom · Right-drag to pan"></div>
+</div>
+<canvas id="compass" width="192" height="192" aria-hidden="true"></canvas>
+</section>
+<aside class="right">
+<div class="row"><h2><i data-i="slice"></i><span data-t="Slice explorer"></span></h2>
+<button id="expand" class="quiet icon" data-a="Enlarge or restore slice"><i data-i="expand"></i></button></div>
+<div class="group tabs" id="axes"><button data-axis="2"></button><button data-axis="1"></button><button data-axis="0"></button></div>
+<div id="frame"><canvas id="slice" tabindex="0" data-a="Scroll to browse, click to locate"></canvas>
+<span id="top"></span><span id="bottom"></span><span id="west"></span><span id="east"></span></div>
+<div class="row scrub"><button class="icon quiet" id="prev" data-a="Previous slice"><i data-i="back"></i></button>
+<input id="position" type="range" min="1" max="10" value="5" data-a="Slice number">
+<button class="icon quiet" id="next" data-a="Next slice"><i data-i="next"></i></button><output id="num"></output></div>
+<div class="row" id="locator"><button class="link" id="region" title="Isolate this region in 3D"></button><span class="mono" id="xyz"></span></div>
+<div class="row checks">
+<label><input type="checkbox" id="overlay" checked><span data-t="Overlay"></span></label>
+<label><input type="checkbox" id="cross" checked><span data-t="Crosshair"></span></label>
+</div>
+<button id="clip" class="outline block"><i data-i="cut"></i><span id="clipText"></span></button>
+<hr><div class="row"><h2 data-t="Image contrast"></h2><button id="defaultGray" class="link" data-t="Reset"></button></div>
+<div class="slider"><label for="win" data-t="Width"></label><input id="win" type="range" min="1" max="300" value="100"><output id="widthOut"></output></div>
+<div class="slider"><label for="level" data-t="Level"></label><input id="level" type="range" min="-100" max="200" value="50"><output id="levelOut"></output></div>
+<p id="tip" class="hint"></p>
+</aside>
+</main>
+<footer><span data-t="For learning and visualization only. Segmentation is not clinically validated."></span><span id="facts" class="mono"></span></footer>
+<dialog id="importDialog"><div class="row"><h2 data-t="Open a local study"></h2><button class="quiet icon close" data-a="Close"><i data-i="close"></i></button></div>
+<div class="drop">
+<i data-i="file"></i><strong data-t="Drop files from one series here"></strong>
+<span class="hint">DICOM · .zip · .nii · .nii.gz</span>
+<div class="line"><button id="choose" class="primary" data-t="Choose files"></button>
+<button id="folder" class="outline" data-t="Open folder"></button></div>
+</div>
+<label class="field"><span data-t="Reconstruction"></span>
+<select id="method"><option value="synth" data-t="SynthSeg 2.0 · Local CPU"></option><option value="lite" data-t="Portable AI · Major regions"></option><option value="head" data-t="Head and inner candidate"></option><option value="signal" data-t="General MRI intensity"></option></select></label>
+<p id="methodNote"></p>
+<p>Choose one full 3D grayscale study, up to 256 MiB. If the folder contains several series, select one after import. Only use automatic regions with adult brain MRI.</p>
+<button id="demo" class="link" data-t="Try the synthetic demo"></button></dialog>
+<dialog id="settings"><div class="row"><h2 data-t="Reconstruction"></h2><button class="quiet icon close" data-a="Close"><i data-i="close"></i></button></div>
+<div class="field"><span data-t="Mesh detail"></span><select id="detail"><option value="0" data-t="Fast · 136"></option><option value="1" data-t="Standard · 200"></option><option value="2" data-t="Fine · 264"></option></select></div>
+<label class="field" id="modeRow"><span data-t="Reconstruction"></span>
+<select id="mode"><option value="synth" data-t="SynthSeg 2.0 · Local CPU"></option><option value="lite" data-t="Portable AI · Major regions"></option><option value="head" data-t="Head estimate"></option><option value="signal" data-t="Intensity"></option></select></label>
+<div id="headControls">
+<div class="slider"><label for="outer" data-t="Outer"></label><input id="outer" type="range" min="0" max="255"><output></output></div>
+<div class="slider"><label for="inner" data-t="Inner"></label><input id="inner" type="range" min="0" max="255"><output></output></div>
+<div class="slider"><label for="erosion" data-t="Erosion mm"></label><input id="erosion" type="range" min="0.5" max="10" step=".5"><output></output></div>
+<p data-t="Thresholds use normalized intensity. Zero selects automatic. Compare the connected, eroded inner estimate with the slices."></p></div>
+<div id="signalControls"><div class="slider"><label for="signal" data-t="Minimum"></label><input id="signal" type="range" min="1" max="255"><output></output></div><p data-t="Retain voxels at or above a normalized intensity. Color does not identify tissue type."></p></div>
+<p id="modeNote"></p><p data-t="The number limits the longest grid axis. Higher detail requires more memory."></p>
+<div class="row"><button id="auto" class="link" data-t="Defaults"></button><button id="apply" class="primary" data-t="Rebuild"></button></div>
+</dialog>
+<dialog id="exportDialog"><div class="row"><h2 data-t="Export 3D and labels"></h2><button class="quiet icon close" data-a="Close"><i data-i="close"></i></button></div>
+<p id="exportInfo"></p><p data-t="GLB and STL include all visible surfaces in full. Clipping, scan pixels and patient fields are omitted. Geometry may still identify someone. Check before sharing."></p>
+<button id="glb" class="primary block"><i data-i="down"></i><span data-t="GLB · Colors and layers"></span></button>
+<button id="stl" class="outline block"><i data-i="down"></i><span data-t="STL · Monochrome mesh, mm"></span></button>
+<div id="labelExport" hidden>
+<button id="nii" class="outline block"><i data-i="down"></i>All AI labels · NIfTI</button>
+<button id="tsv" class="quiet block">Region names and colors · TSV</button>
+<p>The label volume contains every AI region on the original grid, including hidden regions. It preserves the spatial transform. Treat it as private.</p>
+</div>
+<p data-t="STL combines triangles without a solid union. Check closure, overlaps and scale before printing."></p></dialog>
+<dialog id="guide"><div class="row"><h2 data-t="Using VoxelFold"></h2><button class="quiet icon close" data-a="Close"><i data-i="close"></i></button></div>
+<p class="guide-links"><a href="https://github.com/caotianyu0427/VoxelFold" target="_blank" rel="noopener noreferrer">Source and setup</a><a href="https://github.com/caotianyu0427/VoxelFold/raw/refs/heads/main/index.html" target="_blank" rel="noopener noreferrer">Get offline HTML</a></p>
+<h3 data-t="01 Choose a series"></h3>
+<p data-t="Open a multi-frame DICOM, a slice stack, a regular ZIP or 3D NIfTI-1. Include all slices from one series and exclude scouts and other time points. Convert JPEG-compressed DICOM to an uncompressed format first."></p>
+<h3 data-t="02 Check the surfaces"></h3>
+<p>Portable AI estimates broad lobe territories, deep cerebral tissue, cerebellum, brainstem and lateral ventricles. Its small neural network learned from one population atlas with simulated intensities. The brain mask, scan signal and location guide predictions. A lobe includes adjacent white matter. Check the actual slices, especially at the brain base and near the ventricles.</p>
+<p>The desktop launcher adds SynthSeg 2.0 for a different set of up to 32 tissue and structure labels. This edition uses overlapping windows and does not include automated quality control. The two methods can disagree. Neither detects disease. Avoid partial scans, marked tilt, distorted anatomy or non-brain images.</p>
+<p>Use Solo to isolate a layer, or click a point on a slice and then its name. Left and Right follow the patient. Deep hides the cerebral surface. Fluid selects predicted fluid spaces. A dot changes the layer color. Search filters the list only. Head estimate uses intensity and connectivity. Select intensity for other anatomy. External labels must have the same grid and up to 128 positive IDs. The synthetic example uses predefined shapes.</p>
+<p data-t="Slices follow the native grid. Oblique scans use nearest direction labels. R right, L left, A anterior, P posterior, S superior, I inferior. Click to locate, scroll to browse. Clipping keeps the far side. Surfaces may be downsampled, smoothed and capped."></p>
+<h3 data-t="03 Privacy and limitations"></h3>
+<p>Portable AI processes scans inside this tab. The website host receives ordinary page requests. Your MRI is not sent to the host. Use the downloaded HTML for offline viewing. Desktop SynthSeg sends only voxel intensities, dimensions and axis steps to the local process at 127.0.0.1. No cloud inference or analytics. To end the session, clear the study and close the tab. Stop the desktop launcher with Ctrl+C. Keep exported models private. For learning and visualization only. Do not use for diagnosis, measurement or surgical planning.</p>
+<details><summary>Model credits and terms</summary>
+<p>Free for noncommercial educational use. Portable weights are derived from the Neuromorphometrics v1.0 atlas distributed by SPM12 under CC BY-NC. MRI scans originate from the OASIS project (https://www.oasis-brains.org/). Labeled data were “provided by Neuromorphometrics, Inc. (http://Neuromorphometrics.com/) under academic subscription”. This adapted model groups labels, simulates signals and learns approximate territories. Retain these credits. Source: https://github.com/spm/spm12/tree/main/tpm</p>
+<p>SynthSeg by Billot et al., Medical Image Analysis (2023), doi.org/10.1016/j.media.2023.102789 and PNAS (2023), doi.org/10.1073/pnas.2216399120. Desktop weights are downloaded separately from QSMxT. The original authors have not validated this viewer.</p></details>
+<p class="mono">VoxelFold 0.2.0 · Educational preview</p></dialog>
+<dialog id="notice"><div class="row"><h2 id="noticeTitle"></h2><button class="quiet icon close" data-a="Close"><i data-i="close"></i></button></div><p id="noticeBody"></p><div id="choices"></div></dialog>
+<dialog id="progress"><div class="bar"></div><h2 id="activity" aria-live="polite"></h2><p id="inferenceNote" hidden>Cancel stops this view. A local CPU job already in progress may continue until it finishes.</p><button class="outline" id="cancel" data-t="Cancel"></button></dialog>
+<input id="files" type="file" multiple hidden><input id="directory" type="file" webkitdirectory multiple hidden><input id="labelFile" type="file" hidden accept=".nii,.gz">
+<div id="dropzone" hidden data-t="Drop to open MRI"></div>
+<noscript>Open this file in a browser with JavaScript enabled.</noscript>
+<script type="text/plain" id="workerSource">/* worker */</script>
+<script>/* main */</script>
+</body></html>
