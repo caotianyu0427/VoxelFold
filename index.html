@@ -1,0 +1,2942 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><title>VoxelFold · Local brain MRI</title>
+<meta name="description" content="Explore a brain MRI as a colored 3D model. Try a synthetic scan or open DICOM and NIfTI files locally in the browser. For noncommercial education.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23121b26'/%3E%3Cpath fill='%237be5cb' d='M4 12 20 4 36 12 20 20Z'/%3E%3Cpath d='m5 20 15 7 15-7M5 27l15 7 15-7' fill='none' stroke='%237be5cb' stroke-width='3'/%3E%3C/svg%3E">
+<style>:root{color-scheme:dark;--bg:#0b1119;--panel:#121b26;--text:#ebf1f8;--mute:#9baebf;--mint:#7be5cb;--line:#273545;--hover:#223142;--tint:#1b3839;--accent:#70cfbb}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}button,select{border:1px solid transparent;border-radius:8px;cursor:pointer;padding:8px 12px;background:none;white-space:nowrap}
+button,header,.brand,.row,.group,h2,.line,.local,.layer-title,.checks label,footer,.field,#region,#active,.scrub{display:flex;align-items:center;gap:8px}
+button{justify-content:center;font-weight:510;transition:background .12s,border-color .12s}
+button:hover{background:var(--hover)}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+svg{height:18px;width:18px;flex:none}i{font-style:normal}
+header{padding:0 22px;background:#101823;border-bottom:1px solid var(--line);height:68px;gap:12px}
+.brand{font-size:21px;font-weight:640;letter-spacing:-.85px;gap:9px}.brand svg{width:32px;height:34px}.spacer{flex:1}
+.local{font-size:12px;color:var(--mute);margin-right:8px}.local svg{color:var(--mint);width:15px}
+.mono,output{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-variant-numeric:tabular-nums}
+.mri{font-size:12px;color:#9fb1c3;letter-spacing:1.2px;border-left:1px solid #344553;padding-left:15px;margin-left:4px}
+.quiet,.link{color:var(--mute);padding:5px 7px;font-size:13px}
+.link{color:var(--mint);font-size:12px}.icon{padding:5px}.outline,select{border-color:#364758;background:#182431;font-size:13px}
+.primary{background:var(--mint);color:#062a25;font-weight:630;font-size:14px;padding:9px 15px}.primary:hover{background:#a6f3d9}
+.block{width:100%;padding:10px 6px;margin-top:9px}
+main{display:grid;grid-template-columns:clamp(238px,19vw,304px) minmax(0,1fr) clamp(306px,25.3vw,438px);height:calc(100dvh - 106px);min-height:610px}
+aside{background:var(--panel);padding:20px;min-width:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#425464 transparent}
+.left{border-right:1px solid var(--line)}.right{border-left:1px solid var(--line)}
+.row,.field,footer{justify-content:space-between}.row{min-height:30px}
+h2,h3,p{margin:0}h2{font-size:15px;letter-spacing:.15px;font-weight:610}h2 svg{color:var(--mute);width:17px}
+.source{padding-bottom:15px;margin-bottom:15px;border-bottom:1px solid var(--line)}
+#source{color:var(--mint);font-size:15px}.meta{font-size:12px;color:#b3c3d2;margin-top:4px}
+#summary,.hint,dialog p{font-size:12px;line-height:1.7;color:var(--mute);margin-top:13px}
+#summary{margin-top:5px}#layers{margin:6px 0 18px}
+.layer{border-bottom:1px solid #243140;padding:10px 0 9px}.layer-title{gap:7px}
+.layer-title .name{font-size:13px;padding:2px 0;min-width:0;display:block;overflow:hidden;text-overflow:ellipsis;text-align:left;flex:1}
+.layer-title .name:hover{color:var(--mint);background:none}.solo{font-size:11px;color:var(--mute);padding:3px 5px}
+.layer .icon{color:var(--c);padding:3px}.off .name,.off .barline,.off input[type=color]{opacity:.44}.off .icon{color:#7790a4}
+input[type=color]{border:0;border-radius:50%;overflow:hidden;width:15px;height:15px;flex-shrink:0;background:none;padding:0;cursor:pointer}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-webkit-color-swatch{border:none;border-radius:50%}input[type=color]::-moz-color-swatch{border:0}
+.barline{margin:6px 5px 0 23px;display:flex;align-items:center;gap:12px}
+input[type=range]{flex:1;min-width:0;width:100%;cursor:pointer;height:17px;margin:0;padding:0;appearance:none;background:transparent;--col:var(--c,var(--accent));--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:4px;background:linear-gradient(to right,var(--col) var(--p),#394b5b var(--p))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:11px;height:11px;background:var(--col);border-radius:50%;margin-top:-4px;box-shadow:0 0 0 2px var(--panel)}
+input[type=range]::-moz-range-track{height:3px;background:#394b5b}input[type=range]::-moz-range-progress{height:3px;background:var(--col)}input[type=range]::-moz-range-thumb{background:var(--col);border:0;border-radius:50%;width:11px;height:11px}
+output{color:var(--mute);font-size:11.5px;text-align:right;min-width:32px}
+#stage{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#1c3042 0%,#111e2c 50%,#0a111b 92%)}
+#stage:before{position:absolute;inset:0;content:'';background-image:radial-gradient(#879db615 .9px,transparent 1px);background-size:22px 22px;z-index:-1}
+#model{width:100%;height:100%;position:absolute;inset:0;cursor:grab;touch-action:none;outline-offset:-3px}#model:active{cursor:grabbing}
+.heads{position:absolute;top:18px;left:20px;right:20px;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none}
+.heads>*{pointer-events:auto}#active{font-size:12px;color:#bdd0df;background:#142231d9;border:1px solid #324357;border-radius:7px;padding:6px 10px}.live{width:7px;height:7px;background:var(--mint);border-radius:100%}
+.group{background:#0c151fe8;color:#bdcdda;border:1px solid #2b3a4d;border-radius:10px;gap:2px;padding:3px}
+.group button{font-size:13px;flex:1;padding:7px 11px;border-radius:7px}#tools button{padding:6px 8px}
+button.on{background:var(--tint);color:var(--mint)}#nav{display:flex;align-items:center;flex-direction:column;position:absolute;bottom:20px;left:50%;transform:translateX(-50%);white-space:nowrap}
+#gesture{margin-top:10px}#compass{position:absolute;left:14px;bottom:14px;width:79px;height:79px;pointer-events:none}
+#empty,#hiddenModel{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;width:85%;color:var(--mute)}
+#empty h2{font-size:23px;display:block;color:var(--text)}#empty p{margin:10px 0 21px}#empty button{display:inline-flex;margin:4px}
+#warn{position:absolute;left:18px;top:70px;right:18px;pointer-events:none}
+#warnButton{pointer-events:auto;border:1px solid #514431;background:#2b241cd9;color:#f4cc92;font-size:12px;padding:7px 9px;max-width:100%}
+#warnText{display:block;overflow:hidden;text-overflow:ellipsis}
+.tabs{margin:13px 0}.tabs button{padding:6px 4px}
+#frame{height:clamp(230px,min(25vw,38vh),405px);position:relative;display:grid;place-items:center;background:#04070a;border-radius:9px;overflow:hidden;border:1px solid var(--line)}
+#slice{position:absolute;touch-action:none;cursor:crosshair;outline-offset:-3px}
+#frame span{position:absolute;color:#dee7f3;font:11px monospace;pointer-events:none;text-shadow:0 1px 3px black;background:#111c2887;border-radius:3px;padding:2px 4px}
+#top{top:4px}#bottom{bottom:4px}#west{left:4px}#east{right:4px}
+.scrub{gap:6px;margin:11px 0 4px}.scrub button{padding:4px}#num{font-size:12px;color:#c5d5e2}
+#locator{font-size:12px;margin-bottom:9px}#xyz{font-size:11px;color:var(--mute)}#region i{width:8px;height:8px;background:var(--c);border-radius:50%}
+.checks{margin-top:6px}.checks label{font-size:13px;cursor:pointer}input[type=checkbox]{width:15px;height:15px;accent-color:var(--mint);margin:0}
+#clip{margin:14px 0 17px}#clip.on{border-color:#498f84}
+hr{margin:15px 0 13px;border:0;border-top:1px solid var(--line)}
+.slider{display:grid;grid-template-columns:45px minmax(0,1fr) 54px;align-items:center;gap:8px;font-size:12px;color:#b6c7d6;margin:10px 0}
+footer{height:38px;border-top:1px solid var(--line);font-size:12px;color:var(--mute);padding:0 20px}#facts{font-size:11.5px}
+dialog{background:#15202d;color:var(--text);max-width:94vw;width:468px;max-height:90dvh;border-radius:18px;border:1px solid #34495c;box-shadow:0 18px 90px #03080eae;padding:23px 26px}
+dialog::backdrop{background:#050a12bd;backdrop-filter:blur(5px)}dialog h2{font-size:18px}dialog h3{font-size:14px;color:var(--mint);margin:17px 0 6px}dialog p{font-size:13px;line-height:1.7;margin:11px 0;white-space:pre-line}
+#guide{width:560px}
+.drop{display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;border:1px dashed #4c736f;border-radius:12px;padding:28px 10px;margin:17px 0 20px;background:#14262e}
+.drop svg{width:34px;height:34px;color:var(--mint);margin-bottom:7px}.drop .hint{margin:0 0 11px}.field{margin:16px 0;flex-wrap:wrap;gap:6px}
+#progress{width:320px;text-align:center;padding:29px}#progress h2{font-size:15px;display:block;margin:19px 0}
+#progress button{display:inline-flex}.bar{height:3px;border-radius:5px;overflow:hidden;background:#293745}.bar:before{content:'';display:block;height:100%;width:50%;background:var(--mint);animation:moving 1.6s ease-in-out infinite alternate}
+@keyframes moving{to{transform:translateX(100%)}}
+dialog .slider{grid-template-columns:92px minmax(0,1fr) 32px;margin:17px 0}
+#dropzone{position:fixed;inset:8px;background:#132833ed;color:var(--mint);font-size:23px;border:2px dashed var(--mint);border-radius:14px;display:grid;place-items:center;pointer-events:none;z-index:10}
+body.big main{grid-template-columns:230px minmax(0,1fr) 48vw}body.big #frame{height:min(54vh,47vw)}
+@media(max-width:1220px){aside{padding:15px}.heads{left:12px;right:12px}#compass{width:63px;height:63px;bottom:102px;left:9px}.group button{padding:7px 9px}}
+@media(max-width:1030px){.mri,.wide,.local{display:none}header{height:60px;gap:7px;padding:0 14px}main,body.big main{height:auto;grid-template-columns:1fr 1fr;grid-template-areas:'stage stage' 'left right'}#stage{grid-area:stage;height:clamp(485px,69vh,790px)}.left{grid-area:left}.right{grid-area:right}aside{padding:20px;border-top:1px solid var(--line)}#frame{height:min(43vw,440px)}#compass{bottom:14px}body.big main{grid-template-areas:'stage stage' 'right right' 'left left'}body.big #frame{height:75vw}footer{height:auto;min-height:40px;padding:10px 15px;flex-wrap:wrap}}
+@media(max-width:630px){.brand{font-size:17px;gap:5px}.brand svg{width:25px}header{gap:4px;padding:0 9px}header button{font-size:12px!important;padding:7px!important}header .outline svg,header .primary svg{display:none}main,body.big main{display:flex;flex-direction:column}#stage{order:0;height:clamp(385px,60svh,560px)}.left{order:2}.right{order:1}#frame,body.big #frame{height:calc(100vw - 40px)}#expand{display:none}#nav{bottom:12px}#compass{width:48px;height:48px;bottom:87px;left:5px}.heads{top:12px;left:9px;right:9px}#tools button{padding:5px}#gesture{font-size:11px}#warn{top:56px;left:10px;right:10px}.group button{padding:6px 8px}dialog{padding:18px}#active{font-size:11px;padding:5px 7px}}
+@media(max-width:375px){.brand svg{display:none}header .quiet{padding:4px!important}.brand{font-size:15px}header{gap:1px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#presets{display:flex;margin:8px 0;gap:0}
+#presets button{min-width:0;font-size:12px;padding:5px 3px}
+#filter{font:inherit;font-size:13px;background:#0d151e;border:1px solid #344253;border-radius:8px;padding:8px 10px;width:100%;color:var(--text)}
+#filter::placeholder{color:#8ca2b6}.layer-title .name{white-space:normal;line-height:1.3}
+#xyz{white-space:nowrap}#region{white-space:normal;text-align:left;padding:2px 0;line-height:1.35}
+#region i{flex-shrink:0}#region:disabled{opacity:1;color:var(--mute)}
+#guide details{font-size:13px;color:var(--mint);overflow-wrap:anywhere}summary{cursor:pointer}
+#modeNote:empty{display:none}#methodNote{color:#b9d8dc}select{max-width:100%}
+#noMatch{display:block}#filter::-webkit-search-cancel-button{cursor:pointer}
+#summary{color:#b4cbd8}
+@media(min-width:1031px){.left{display:flex;flex-direction:column}#layers{overflow:auto;min-height:146px;flex:1 1 auto;scrollbar-width:thin;scrollbar-color:#425464 transparent;margin-bottom:4px;padding-right:3px}.left>*:not(#layers){flex-shrink:0}}
+@media(max-width:630px){#layers{max-height:440px;overflow:auto}}
+.guide-links{display:flex;flex-wrap:wrap;gap:8px 20px}.guide-links a{color:var(--mint);text-underline-offset:3px}</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 38 40" width="34" height="36" fill="none" aria-hidden="true"><path fill="#75e1c5" d="m2 10 17-9 17 9-17 9z"/><path stroke="#75e1c5" stroke-width="3.4" stroke-linejoin="round" d="m3 17 16 8.6L35 17M3 24.6l16 8.6L35 24.6"/><path fill="#192830" d="m12 10 7-3.7 7 3.7-7 3.7z"/></svg>VoxelFold</div>
+<span class="mri mono">BRAIN MRI / 3D</span>
+<span class="spacer"></span><span class="local"><i data-i="lock"></i><span data-t="Local processing"></span></span>
+<button id="help" class="quiet"><i data-i="help"></i><span class="wide" data-t="Guide"></span></button>
+
+<button id="save" class="outline" disabled><i data-i="down"></i><span data-t="Export"></span></button>
+<button id="open" class="primary"><i data-i="plus"></i><span data-t="Open MRI"></span></button>
+</header>
+<main>
+<aside class="left">
+<div class="source">
+<div class="row"><h2 id="source"></h2><button class="quiet icon" id="clear" data-a="Clear scan"><i data-i="trash"></i></button></div>
+<div class="mono meta" id="dims"></div><div class="mono meta" id="space"></div>
+<div id="summary"></div>
+<button class="outline block" id="tryAI" hidden><i data-i="stack"></i>Try AI on this demo</button>
+</div>
+<div class="row"><h2><i data-i="stack"></i><span data-t="Surfaces"></span></h2><button id="showall" class="link" data-t="Show all"></button></div>
+<div id="atlasControls" hidden>
+<div class="group" id="presets" aria-label="Region visibility">
+<button data-preset="left">Left</button><button data-preset="right">Right</button><button data-preset="deep">Deep</button><button data-preset="fluid">Fluid</button>
+</div>
+<input id="filter" type="search" placeholder="Find a region" aria-label="Filter regions" autocomplete="off" spellcheck="false">
+<span id="noMatch" class="hint" hidden>No matching region</span>
+</div>
+<div id="layers"></div>
+<div id="noLayers" class="hint" hidden data-t="No 3D surfaces."></div>
+<div class="actions">
+<button id="adjust" class="outline block"><i data-i="sliders"></i><span data-t="Reconstruction"></span></button>
+<button id="map" class="quiet block"><i data-i="label"></i><span data-t="Add label map"></span></button>
+<button id="unmap" class="quiet block" hidden data-t="Remove label map"></button>
+</div>
+<div class="hint" id="hint"></div>
+</aside>
+<section id="stage">
+<canvas id="model" tabindex="0" data-a="Rotate and zoom the 3D model"></canvas>
+<div class="heads"><div id="active"><span class="live"></span><span id="kind"></span></div>
+<div class="group" id="tools">
+<button id="spin" data-a="Auto-rotate"><i data-i="play"></i></button>
+<button id="less" data-a="Zoom out"><i data-i="minus"></i></button>
+<button id="more" data-a="Zoom in"><i data-i="plus"></i></button>
+<button id="home" data-a="Fit view"><i data-i="fit"></i></button>
+</div></div>
+<div id="empty" hidden><h2 data-t="Explore your MRI locally"></h2>
+<p>DICOM · ZIP · NIfTI</p>
+<button id="emptyOpen" class="primary" data-t="Choose files"></button><button id="emptyDemo" class="outline" data-t="Open demo"></button></div>
+<div id="hiddenModel" hidden></div>
+<div id="warn" hidden><button id="warnButton"><i data-i="warn"></i><span id="warnText"></span></button></div>
+<div id="nav">
+<div class="group" id="views">
+<button data-v="0" data-t="Front"></button><button data-v="1" data-t="Right"></button><button data-v="2" data-t="Left"></button><button data-v="3" data-t="Back"></button><button data-v="4" data-t="Top"></button></div>
+<div class="hint" id="gesture" data-t="Drag to orbit · Scroll to zoom · Right-drag to pan"></div>
+</div>
+<canvas id="compass" width="192" height="192" aria-hidden="true"></canvas>
+</section>
+<aside class="right">
+<div class="row"><h2><i data-i="slice"></i><span data-t="Slice explorer"></span></h2>
+<button id="expand" class="quiet icon" data-a="Enlarge or restore slice"><i data-i="expand"></i></button></div>
+<div class="group tabs" id="axes"><button data-axis="2"></button><button data-axis="1"></button><button data-axis="0"></button></div>
+<div id="frame"><canvas id="slice" tabindex="0" data-a="Scroll to browse, click to locate"></canvas>
+<span id="top"></span><span id="bottom"></span><span id="west"></span><span id="east"></span></div>
+<div class="row scrub"><button class="icon quiet" id="prev" data-a="Previous slice"><i data-i="back"></i></button>
+<input id="position" type="range" min="1" max="10" value="5" data-a="Slice number">
+<button class="icon quiet" id="next" data-a="Next slice"><i data-i="next"></i></button><output id="num"></output></div>
+<div class="row" id="locator"><button class="link" id="region" title="Isolate this region in 3D"></button><span class="mono" id="xyz"></span></div>
+<div class="row checks">
+<label><input type="checkbox" id="overlay" checked><span data-t="Overlay"></span></label>
+<label><input type="checkbox" id="cross" checked><span data-t="Crosshair"></span></label>
+</div>
+<button id="clip" class="outline block"><i data-i="cut"></i><span id="clipText"></span></button>
+<hr><div class="row"><h2 data-t="Image contrast"></h2><button id="defaultGray" class="link" data-t="Reset"></button></div>
+<div class="slider"><label for="win" data-t="Width"></label><input id="win" type="range" min="1" max="300" value="100"><output id="widthOut"></output></div>
+<div class="slider"><label for="level" data-t="Level"></label><input id="level" type="range" min="-100" max="200" value="50"><output id="levelOut"></output></div>
+<p id="tip" class="hint"></p>
+</aside>
+</main>
+<footer><span data-t="For learning and visualization only. Segmentation is not clinically validated."></span><span id="facts" class="mono"></span></footer>
+<dialog id="importDialog"><div class="row"><h2 data-t="Open a local study"></h2><button class="quiet icon close" data-a="Close"><i data-i="close"></i></button></div>
+<div class="drop">
+<i data-i="file"></i><strong data-t="Drop files from one series here"></strong>
+<span class="hint">DICOM · .zip · .nii · .nii.gz</span>
+<div class="line"><button id="choose" class="primary" data-t="Choose files"></button>
+<button id="folder" class="outline" data-t="Open folder"></button></div>
+</div>
+<label class="field"><span data-t="Reconstruction"></span>
+<select id="method"><option value="synth" data-t="SynthSeg 2.0 · Local CPU"></option><option value="lite" data-t="Portable AI · Major regions"></option><option value="head" data-t="Head and inner candidate"></option><option value="signal" data-t="General MRI intensity"></option></select></label>
+<p id="methodNote"></p>
+<p>Choose one full 3D grayscale study, up to 256 MiB. If the folder contains several series, select one after import. Only use automatic regions with adult brain MRI.</p>
+<button id="demo" class="link" data-t="Try the synthetic demo"></button></dialog>
+<dialog id="settings"><div class="row"><h2 data-t="Reconstruction"></h2><button class="quiet icon close" data-a="Close"><i data-i="close"></i></button></div>
+<div class="field"><span data-t="Mesh detail"></span><select id="detail"><option value="0" data-t="Fast · 136"></option><option value="1" data-t="Standard · 200"></option><option value="2" data-t="Fine · 264"></option></select></div>
+<label class="field" id="modeRow"><span data-t="Reconstruction"></span>
+<select id="mode"><option value="synth" data-t="SynthSeg 2.0 · Local CPU"></option><option value="lite" data-t="Portable AI · Major regions"></option><option value="head" data-t="Head estimate"></option><option value="signal" data-t="Intensity"></option></select></label>
+<div id="headControls">
+<div class="slider"><label for="outer" data-t="Outer"></label><input id="outer" type="range" min="0" max="255"><output></output></div>
+<div class="slider"><label for="inner" data-t="Inner"></label><input id="inner" type="range" min="0" max="255"><output></output></div>
+<div class="slider"><label for="erosion" data-t="Erosion mm"></label><input id="erosion" type="range" min="0.5" max="10" step=".5"><output></output></div>
+<p data-t="Thresholds use normalized intensity. Zero selects automatic. Compare the connected, eroded inner estimate with the slices."></p></div>
+<div id="signalControls"><div class="slider"><label for="signal" data-t="Minimum"></label><input id="signal" type="range" min="1" max="255"><output></output></div><p data-t="Retain voxels at or above a normalized intensity. Color does not identify tissue type."></p></div>
+<p id="modeNote"></p><p data-t="The number limits the longest grid axis. Higher detail requires more memory."></p>
+<div class="row"><button id="auto" class="link" data-t="Defaults"></button><button id="apply" class="primary" data-t="Rebuild"></button></div>
+</dialog>
+<dialog id="exportDialog"><div class="row"><h2 data-t="Export 3D and labels"></h2><button class="quiet icon close" data-a="Close"><i data-i="close"></i></button></div>
+<p id="exportInfo"></p><p data-t="GLB and STL include all visible surfaces in full. Clipping, scan pixels and patient fields are omitted. Geometry may still identify someone. Check before sharing."></p>
+<button id="glb" class="primary block"><i data-i="down"></i><span data-t="GLB · Colors and layers"></span></button>
+<button id="stl" class="outline block"><i data-i="down"></i><span data-t="STL · Monochrome mesh, mm"></span></button>
+<div id="labelExport" hidden>
+<button id="nii" class="outline block"><i data-i="down"></i>All AI labels · NIfTI</button>
+<button id="tsv" class="quiet block">Region names and colors · TSV</button>
+<p>The label volume contains every AI region on the original grid, including hidden regions. It preserves the spatial transform. Treat it as private.</p>
+</div>
+<p data-t="STL combines triangles without a solid union. Check closure, overlaps and scale before printing."></p></dialog>
+<dialog id="guide"><div class="row"><h2 data-t="Using VoxelFold"></h2><button class="quiet icon close" data-a="Close"><i data-i="close"></i></button></div>
+<p class="guide-links"><a href="https://github.com/caotianyu0427/VoxelFold" target="_blank" rel="noopener noreferrer">Source and setup</a><a href="https://github.com/caotianyu0427/VoxelFold/raw/refs/heads/main/index.html" target="_blank" rel="noopener noreferrer">Get offline HTML</a></p>
+<h3 data-t="01 Choose a series"></h3>
+<p data-t="Open a multi-frame DICOM, a slice stack, a regular ZIP or 3D NIfTI-1. Include all slices from one series and exclude scouts and other time points. Convert JPEG-compressed DICOM to an uncompressed format first."></p>
+<h3 data-t="02 Check the surfaces"></h3>
+<p>Portable AI estimates broad lobe territories, deep cerebral tissue, cerebellum, brainstem and lateral ventricles. Its small neural network learned from one population atlas with simulated intensities. The brain mask, scan signal and location guide predictions. A lobe includes adjacent white matter. Check the actual slices, especially at the brain base and near the ventricles.</p>
+<p>The desktop launcher adds SynthSeg 2.0 for a different set of up to 32 tissue and structure labels. This edition uses overlapping windows and does not include automated quality control. The two methods can disagree. Neither detects disease. Avoid partial scans, marked tilt, distorted anatomy or non-brain images.</p>
+<p>Use Solo to isolate a layer, or click a point on a slice and then its name. Left and Right follow the patient. Deep hides the cerebral surface. Fluid selects predicted fluid spaces. A dot changes the layer color. Search filters the list only. Head estimate uses intensity and connectivity. Select intensity for other anatomy. External labels must have the same grid and up to 128 positive IDs. The synthetic example uses predefined shapes.</p>
+<p data-t="Slices follow the native grid. Oblique scans use nearest direction labels. R right, L left, A anterior, P posterior, S superior, I inferior. Click to locate, scroll to browse. Clipping keeps the far side. Surfaces may be downsampled, smoothed and capped."></p>
+<h3 data-t="03 Privacy and limitations"></h3>
+<p>Portable AI processes scans inside this tab. The website host receives ordinary page requests. Your MRI is not sent to the host. Use the downloaded HTML for offline viewing. Desktop SynthSeg sends only voxel intensities, dimensions and axis steps to the local process at 127.0.0.1. No cloud inference or analytics. To end the session, clear the study and close the tab. Stop the desktop launcher with Ctrl+C. Keep exported models private. For learning and visualization only. Do not use for diagnosis, measurement or surgical planning.</p>
+<details><summary>Model credits and terms</summary>
+<p>Free for noncommercial educational use. Portable weights are derived from the Neuromorphometrics v1.0 atlas distributed by SPM12 under CC BY-NC. MRI scans originate from the OASIS project (https://www.oasis-brains.org/). Labeled data were “provided by Neuromorphometrics, Inc. (http://Neuromorphometrics.com/) under academic subscription”. This adapted model groups labels, simulates signals and learns approximate territories. Retain these credits. Source: https://github.com/spm/spm12/tree/main/tpm</p>
+<p>SynthSeg by Billot et al., Medical Image Analysis (2023), doi.org/10.1016/j.media.2023.102789 and PNAS (2023), doi.org/10.1073/pnas.2216399120. Desktop weights are downloaded separately from QSMxT. The original authors have not validated this viewer.</p></details>
+<p class="mono">VoxelFold 0.2.0 · Educational preview</p></dialog>
+<dialog id="notice"><div class="row"><h2 id="noticeTitle"></h2><button class="quiet icon close" data-a="Close"><i data-i="close"></i></button></div><p id="noticeBody"></p><div id="choices"></div></dialog>
+<dialog id="progress"><div class="bar"></div><h2 id="activity" aria-live="polite"></h2><p id="inferenceNote" hidden>Cancel stops this view. A local CPU job already in progress may continue until it finishes.</p><button class="outline" id="cancel" data-t="Cancel"></button></dialog>
+<input id="files" type="file" multiple hidden><input id="directory" type="file" webkitdirectory multiple hidden><input id="labelFile" type="file" hidden accept=".nii,.gz">
+<div id="dropzone" hidden data-t="Drop to open MRI"></div>
+<noscript>Open this file in a browser with JavaScript enabled.</noscript>
+<script type="text/plain" id="workerSource">/* Grayscale MR subset of DICOM Part 10, plus native data sets. DICOM PS3.3
+   C.7.6.2 and C.7.6.16, PS3.4 B.5, PS3.5 Annex G.
+   Keep the parse result local to the loader. Series and acquisition keys
+   are for grouping only. stack() does not return any identifiers. */
+(function (g) {
+'use strict';
+// Only errors constructed by the local readers carry messages suitable for display.
+globalThis.VFInputError = class VFInputError extends Error {};
+const fail=m=>{throw new (globalThis.VFInputError || Error)(m)}, undef=0xffffffff, maxVox=48*1024*1024;
+const dot=(a,b)=>a.reduce((r,v,i)=>r+v*b[i],0);
+const cross=([a,b,c],[d,e,f])=>[b*f-c*e,c*d-a*f,a*e-b*d];
+const unit=a=>a.map(v=>v/Math.hypot(...a));
+const same=(a,b,tol=1e-4)=>a?.length===b?.length && a.every((v,i)=>Math.abs(v-b[i])<=tol);
+const finite=(a,n)=>a?.length===n && a.every(Number.isFinite);
+const good=n=>Number.isFinite(n)&&n>0;
+const spacing=n=>good(n)&&n>=.001&&n<1000;
+const isMR=uid=>/^1\.2\.840\.10008\.5\.1\.4\.1\.1\.4(?:\.[14])?$/.test(uid);
+const safeUID=uid=>uid.length<=64&&/^\d+(?:\.\d+)*$/.test(uid);
+const decimal=s=>/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[Ee][+-]?\d+)?$/.test(s.trim())?Number(s):NaN;
+const dimensionsError=()=>fail('Invalid DICOM spatial parameters.');
+const longVR=new Set('OB OD OF OL OV OW SQ SV UC UN UR UT UV'.split(' '));
+const fields=new Map();
+for(const [kind,str] of Object.entries({
+ text:'00080008 00080016 00080060 0008103e 00180050 00180081 00180086 00180088 00181063 00181065 00190010 0020000d 0020000e 00200013 00200032 00200037 00200052 00200100 00200105 00201041 00209056 00280004 00280008 00280030 00281052 00281053',
+ US:'0019100a 00280002 00280010 00280011 00280100 00280101 00280102 00280103',
+ UL:'00209057 00209128',FD:'00189082 00189087',
+ seq:'52009229 52009230 00289110 00209113 00209116 00289145 00209111 00189114 00189117',
+ csa:'00291010 00291110'
+}))for(const k of str.split(' '))fields.set(parseInt(k,16),kind);
+function parse(buffer){
+ if(ArrayBuffer.isView(buffer))buffer=buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.byteLength);
+ if(!(buffer instanceof ArrayBuffer)||buffer.byteLength<16)fail('The file is too short to contain a DICOM image.');
+ const b=new Uint8Array(buffer),dv=new DataView(buffer),end=b.length;
+ const text=(p,n)=>String.fromCharCode(...b.subarray(p,p+n)).replace(/\0.*$/s,'').trim();
+ let little=true,explicit=true,count=0,raw=null,rle=false;
+ const u16=p=>dv.getUint16(p,little),u32=p=>dv.getUint32(p,little);
+ const bad=()=>fail('The DICOM data are truncated or a field has an invalid length.');
+ const bounds=(p,n,limit=end)=>{if(p<0||p+n>limit)bad()};
+ function head(p,limit=end){
+  bounds(p,8,limit);
+  if(++count>1500000)fail('Too many DICOM fields.');
+  const group=u16(p),key=group*65536+u16(p+2);
+  let vr='',n,off=p+8;
+  if(group===65534||!explicit)n=u32(p+4);
+  else {
+   vr=text(p+4,2);if(!/^[A-Z]{2}$/.test(vr))fail('Unsupported DICOM encoding or value representation.');
+   if(longVR.has(vr)){bounds(p,12,limit);n=u32(p+8);off+=4}else n=u16(p+6);
+  }
+  if(n!==undef)bounds(off,n,limit);
+  return {key,off,n,vr};
+ }
+ let p=end>=132&&text(128,4)==='DICM'?132:0,ts='',fileClass='';
+ while(p+8<=end&&u16(p)===2){
+  const h=head(p);if(h.n===undef)bad();
+  if(h.key===0x20010)ts=text(h.off,Math.min(h.n,128));
+  if(h.key===0x20002)fileClass=text(h.off,Math.min(h.n,128));
+  p=h.off+h.n;
+ }
+ if(!ts){
+  if(p+8>end)bad();
+  explicit=/^[A-Z]{2}$/.test(text(p+4,2));
+  if(explicit&&b[p]===0&&b[p+1]!==0)little=false;
+ }else if(ts==='1.2.840.10008.1.2')explicit=false;
+ else if(ts==='1.2.840.10008.1.2.2')little=false;
+ else if(ts==='1.2.840.10008.1.2.5')rle=true;
+ else if(ts!=='1.2.840.10008.1.2.1')fail('Unsupported DICOM transfer syntax. Export the original uncompressed DICOM series.');
+ const root={},shared={},per=[],csa={};
+ let sharedCount=0;
+ function readCSA(t,n){
+  // Siemens CSA2, item lengths are 4-byte padded. Do not retain free text.
+  if(n<16||text(t,4)!=='SV10')return;
+  const stop=t+n,nt=dv.getUint32(t+8,true);if(nt>256)return;t+=16;
+  for(let i=0;i<nt;i++){
+   if(t+84>stop)return;
+   const name=text(t,64),ni=dv.getUint32(t+76,true);t+=84;
+   if(ni>8192)return;
+   const nums=[];
+   for(let j=0;j<ni;j++){
+    if(t+16>stop)return;
+    const len=dv.getUint32(t+4,true);t+=16;
+    if(t+len>stop)return;
+    if(len>0&&len<=32&&nums.length<=3&&(name==='NumberOfImagesInMosaic'||name==='SliceNormalVector'))nums.push(Number(text(t,len)));
+    t+=Math.ceil(len/4)*4;
+   }
+   if(nums.length)csa[name]=nums;
+  }
+ }
+ function fragments(t,limit){
+  const parts=[];let first=true;
+  while(t<limit){
+   const h=head(t,limit);
+   if(h.key===0xfffee0dd){if(h.n!==0||first)bad();return parts;}
+   if(h.key!==0xfffee000||h.n===undef||parts.length>=8192)bad();
+   if(!first)parts.push(b.slice(h.off,h.off+h.n));
+   first=false;t=h.off+h.n;
+  }bad();
+ }
+ function walk(t,limit,out,depth,seq,delimiter){
+  if(depth>24)fail('The DICOM structure is nested too deeply.');
+  while(t<limit){
+   const {key,off,n,vr}=head(t,limit),kind=fields.get(key);
+   if(key===0xfffee00d||key===0xfffee0dd){if(key!==delimiter||n!==0)bad();return off}
+   if(key===0x7fe00010&&depth===0){
+    if(n===undef&&rle)raw=fragments(off,limit);
+    else if(n!==undef&&!rle)raw=b.subarray(off,off+n);
+    else fail('The image encoding and DICOM transfer syntax disagree.');
+    return limit;
+   }
+   if(key===0xfffee000||kind==='seq'||n===undef||vr==='SQ'){
+    const item=key===0xfffee000;
+    if(item&&!seq)bad();
+    if(!item&&!kind&&n!==undef){t=off+n;continue}
+    let dest=out;
+    if(item&&seq===0x52009230&&out){if(per.length>=8192)fail('Too many DICOM frames.');per.push(dest={})}
+    else if(item&&seq===0x52009229&&out){if(++sharedCount>1)bad();dest=shared;}
+    else if(!item&&kind!=='seq')dest=null;
+    t=walk(off,n===undef?limit:off+n,dest,depth+1,item?0:key,n===undef?(item?0xfffee00d:0xfffee0dd):0);
+    continue;
+   }
+   if(out&&kind&&n){
+    if(kind==='csa')readCSA(off,n);
+    else if(key===0x19100a&&n!==2){ /* Other private vendor block. */ }
+    else if(key===0x181065)out[key]=true; // a time vector can be long
+    else if(Object.hasOwn(out,key))bad();
+    else if(kind==='text'&&n<=2048)out[key]=text(off,n);
+    else if(kind==='US'&&n===2)out[key]=u16(off);
+    else if(kind==='UL'&&n===4)out[key]=u32(off);
+    else if(kind==='FD'&&n===8)out[key]=dv.getFloat64(off,little);
+    else bad();
+   }
+   t=off+n;
+  }
+  if(delimiter)bad();
+  return t;
+ }
+ walk(p,end,root,0,0,0);
+ if(!raw)fail('No DICOM pixel data found.');
+ const modality=root[0x80060],sop=root[0x80016]||fileClass;
+ if((modality&&modality!=='MR')||(!modality&&!sop)||(sop&&!isMR(sop))||(fileClass&&sop!==fileClass))
+  fail('Select grayscale MR images with an MR modality or MR storage class.');
+ for(const tag of [0x20000d,0x20000e,0x200052])if(root[tag]&&!safeUID(root[tag]))bad();
+ const R=root,rows=R[0x280010],cols=R[0x280011],frames=R[0x280008]===undefined?1:decimal(R[0x280008]),bits=R[0x280100],stored=R[0x280101]??bits,high=R[0x280102]??(stored-1),signed=R[0x280103]||0;
+ const photo=R[0x280004]||'MONOCHROME2',total=rows*cols*frames;
+ if(!rows||!cols||!Number.isInteger(frames)||frames<1||frames>8192||rows>8192||cols>8192||total>maxVox)fail('Image dimensions are missing or exceed the viewer limits.');
+ if(![8,16,32].includes(bits)||stored<1||stored>bits||high>=bits||high<stored-1||signed>1)fail('Unsupported DICOM bit depth.');
+ if((R[0x280002]??1)!==1||!/^MONOCHROME[12]$/.test(photo))fail('Select one original grayscale MRI series.');
+ if(per.length&&per.length!==frames)fail('The number of frame descriptions differs from the pixel frame count.');
+ const payload=total*(bits/8);
+ if(rle?raw.length!==frames:raw.length<payload||raw.length>payload+(payload%2))bad();
+ // Keep pixel bytes without a backing buffer that exposes the DICOM header.
+ if(!rle)raw=raw.slice(0,payload);
+ const imageType=R[0x80008]||'',desc=['FLAIR','T1','T2','DWI','SWI','ADC','MPRAGE','PD'].find(k=>new RegExp(k,'i').test(R[0x8103e]||''))||'MRI';
+ if(/LOCALIZER|SCOUT/i.test(imageType))fail('Scout or localizer images cannot be reconstructed as a volume.');
+ const mosaicN=csa.NumberOfImagesInMosaic?.[0]||(/SIEMENS/i.test(R[0x190010]||'')?R[0x19100a]:0);
+ const mosaic=/MOSAIC/i.test(imageType)||mosaicN>1;
+ const grid=mosaic?Math.ceil(Math.sqrt(mosaicN)):1;
+ if(mosaic&&(rle||frames!==1||!Number.isInteger(mosaicN)||mosaicN<2||mosaicN>8192||cols%grid||rows%grid))fail('Unsupported Siemens mosaic. Export one DICOM file per slice.');
+ if((frames>1&&(R[0x181063]||R[0x181065])&&(!per.length||per.some(d=>!d[0x200032])))||
+    (Number(R[0x200105])>1&&!R[0x200100]&&(!per.length||per.some(d=>!d[0x209128]))))
+  fail('Possible time series. Select a single 3D acquisition.');
+ const meta=[];
+ for(let i=0;i<(mosaic?mosaicN:frames);i++){
+  const x=k=>per[i]?.[k]??shared[k]??R[k];
+  const arr=k=>x(k)?.split('\\').map(decimal);
+  const num=(k,fallback=NaN)=>x(k)==null?fallback:decimal(x(k));
+  const pos=arr(0x200032),ori=arr(0x200037),sp=arr(0x280030);
+  if(pos&&(!finite(pos,3)||pos.some(c=>Math.abs(c)>1e7))||ori&&!finite(ori,6)||
+     sp&&(!finite(sp,2)||!sp.every(spacing)))dimensionsError();
+  const slope=num(0x281053,1),intercept=num(0x281052,0);
+  const bound=Math.abs(slope)*2**stored+Math.abs(intercept);
+  if(!Math.fround(slope)||!Number.isFinite(Math.fround(bound)))fail('Invalid DICOM intensity scaling.');
+  const step=num(0x180088),thick=num(0x180050);
+  if((x(0x180088)!=null&&!spacing(step))||(x(0x180050)!=null&&!spacing(thick)))dimensionsError();
+  const fixed=frames>1&&!per[i]?.[0x200032]||mosaic;
+  const group=[0x20000d,0x200052,0x200100,0x209128,0x209056,0x180086,0x180081,0x189082,0x189087].map(k=>x(k)??'');
+  if(group.some(a=>typeof a==='string'?a.length>64:!Number.isFinite(a)))bad();
+  meta.push({pos:fixed?null:(pos||null),base:pos||null,ori:ori||null,sp:sp||null,
+    step,thick,slope,intercept,i,loc:fixed?NaN:num(0x201041),index:x(0x209057)??(fixed?i+1:num(0x200013)),
+    key:JSON.stringify([sop, ...group])});
+ }
+ return {series:R[0x20000e]||'',desc,frames:meta.length,rows:rows/grid,cols:cols/grid,meta,raw,bits,stored,high,signed,little,rle,grid,normal:csa.SliceNormalVector,displayInverted:photo==='MONOCHROME1'};
+}
+function unrle(src,n,bytes){
+ if(src.length<64)fail('Truncated RLE data.');
+ const h=new DataView(src.buffer,src.byteOffset,src.byteLength);
+ if(h.getUint32(0,true)!==bytes)fail('Invalid RLE segment count.');
+ const dst=new Uint8Array(n*bytes);
+ for(let i=0;i<bytes;i++){
+  let j=h.getUint32(4+4*i,true),u=0;
+  const end=i+1===bytes?src.length:h.getUint32(8+4*i,true);
+  if(j<64||j>=end||end>src.length)fail('Invalid RLE offset.');
+  while(j<end&&u<n){
+   const c=src[j++];
+   if(c===128)continue;
+   const count=c<128?c+1:257-c;
+   if(u+count>n||j+(c<128?count:1)>end)fail('Incomplete RLE segment.');
+   for(let r=0;r<count;r++)dst[bytes*(u++)+bytes-1-i]=c<128?src[j++]:src[j];
+   if(c>128)j++;
+  }
+  if(u!==n)fail('Incomplete RLE pixels.');
+ }
+ return dst;
+}
+function stack(input){
+ if(!Array.isArray(input)||!input.length)fail('Select one DICOM series.');
+ const f=input[0],nx=f.cols,ny=f.rows,nz=input.reduce((n,h)=>n+h.frames,0);
+ if(nx*ny*nz>maxVox||nz>8192)fail('The series is too large. Select a smaller volume.');
+ if(input.some(h=>h.cols!==nx||h.rows!==ny||h.series!==f.series||h.displayInverted!==f.displayInverted||
+     h.bits!==f.bits||h.stored!==f.stored||h.signed!==f.signed||h.grid!==f.grid)||
+    input.length>1&&(!f.series||f.grid!==1))fail('Image dimensions, series or intensity encodings disagree. Select one series.');
+ const a=input.flatMap(h=>h.meta.map(m=>({...m,h}))),m=a[0],warnings=[];
+ if(a.some(s=>s.key!==m.key))fail('Different acquisition groups or coordinate systems detected. Select one time point, echo and reference frame.');
+ if(a.some(s=>!!s.ori!==!!m.ori||s.ori&&!same(s.ori,m.ori,0.001)))fail('Inconsistent slice orientations.');
+ if(a.some(s=>!!s.sp!==!!m.sp||s.sp&&!same(s.sp,m.sp)))fail('Inconsistent pixel spacing.');
+ if(m.ori&&(Math.abs(Math.hypot(...m.ori.slice(0,3))-1)>.002||Math.abs(Math.hypot(...m.ori.slice(3))-1)>.002||Math.abs(dot(m.ori.slice(0,3),m.ori.slice(3)))>.002))fail('Invalid image direction cosines.');
+ // DICOM first row goes along increasing column index, with spacing sp[1].
+ // Round-off in direction cosines must not shear orthogonal slice overlays.
+ const x=m.ori?unit(m.ori.slice(0,3)):[1,0,0];
+ const z=m.ori?unit(cross(x,m.ori.slice(3))):[0,0,1],y=unit(cross(z,x));
+ const sx=m.sp?.[1]||1,sy=m.sp?.[0]||1;
+ let sz=good(m.step)?m.step:good(m.thick)?m.thick:1;
+ let geometry=!!m.ori&&a.every(s=>s.pos),spacingKnown=!!m.sp&&(nz===1||good(m.step));
+ if(!m.sp)warnings.push('Missing pixel spacing. Square pixels are assumed and scale is unknown.');
+ if(nz>1){
+  if(a.some(s=>!!s.pos!==!!m.pos))fail('Some slices lack spatial coordinates.');
+  const byLoc=!geometry&&a.every(s=>Number.isFinite(s.loc));
+  // Do not invent anatomical axes from a series of positions without IOP.
+  // If all positions are available, still detect repeated frames and drift.
+  let axis=z;
+  if(!geometry&&m.pos){
+   const delta=a[1].pos.map((v,i)=>v-m.pos[i]);
+   if(Math.hypot(...delta)<.001)fail('Duplicate slice positions.');
+   axis=unit(delta);
+   const k=axis.map(Math.abs).indexOf(Math.max(...axis.map(Math.abs)));
+   if(axis[k]<0)axis=axis.map(x=>-x);
+  }
+  if(m.pos||byLoc){
+   for(const s of a)s.order=m.pos?dot(axis,s.pos):s.loc;
+   a.sort((u,v)=>u.order-v.order);
+   const gaps=a.slice(1).map((s,i)=>s.order-a[i].order),sorted=gaps.slice().sort((u,v)=>u-v);
+   sz=sorted[sorted.length>>1];
+   if(sorted[0]<.001)fail('Duplicate slice positions. Check for repeated images or multiple time points.');
+   if(!spacing(sz))dimensionsError();
+   // Use the endpoint mean to limit cumulative drift from rounded positions.
+   const mean=(a[nz-1].order-a[0].order)/(nz-1);
+   const tol=Math.max(.002,sz*.025);
+   if(gaps.some(d=>Math.abs(d-sz)>tol)||a.some((s,i)=>Math.abs(s.order-a[0].order-i*mean)>2*tol))
+    fail('Nonuniform spacing or missing slices. Check the series for gaps.');
+   sz=mean;
+   if(m.pos&&a.some(s=>Math.hypot(...s.pos.map((v,i)=>v-a[0].pos[i]-(s.order-a[0].order)*axis[i]))>Math.max(.05,.1*Math.min(sx,sy))))
+    fail('In-plane drift detected. Correct the alignment before import.');
+   spacingKnown=!!m.sp;
+   if(good(m.step)&&Math.abs(m.step-sz)>.05*sz)warnings.push('Slice spacing differs from the header. Using measured positions.');
+  }else{
+   if(a.some(s=>!Number.isSafeInteger(s.index)))fail('Missing positions or indices needed for slice order.');
+   a.sort((u,v)=>u.index-v.index);
+   if(a.slice(1).some((s,i)=>s.index!==a[i].index+1))fail('Duplicate or missing slice indices. Cannot determine slice order.');
+   if(a.some(s=>good(s.step)!==good(m.step)||(good(s.step)?Math.abs(s.step-m.step)>.01:
+        good(s.thick)!==good(m.thick)||Math.abs(s.thick-m.thick)>.01)))fail('Inconsistent slice spacing in DICOM headers.');
+   if(!good(m.step))warnings.push(good(m.thick)?'Estimating slice spacing from slice thickness.':'Missing slice spacing. Through-plane scale is unknown.');
+   if(f.grid>1&&finite(f.normal,3)&&dot(f.normal,z)<-.99)a.reverse();
+   warnings.push(f.grid>1?'Siemens mosaic unpacked. Spatial positions are unverified.':'No per-slice coordinates. The order is based on indices or storage order and is unverified.');
+  }
+ }else warnings.push('Only one slice is available. No volume can be reconstructed.');
+ if(!geometry)warnings.push('Orientation or position metadata are incomplete. Do not infer anatomical sides.');
+ const data=new Float32Array(nx*ny*nz);
+ for(let k=0;k<nz;k++){
+  const {i,h,slope,intercept}=a[k],{bits,stored,high,signed,little,grid}=h,bytes=bits/8;
+  const raw=h.rle?unrle(h.raw[i],nx*ny,bytes):h.raw;
+  const dv=new DataView(raw.buffer,raw.byteOffset,raw.length);
+  const shift=high+1-stored,mask=2**stored-1,sign=2**(stored-1),stride=nx*grid;
+  let p=bytes*(grid>1?Math.floor(i/grid)*ny*stride+(i%grid)*nx:h.rle?0:i*nx*ny),j=nx*ny*k;
+  for(let r=0;r<ny;r++){
+   for(let c=0;c<nx;c++,p+=bytes){
+    let val=bytes===2?dv.getUint16(p,little):bytes===1?raw[p]:dv.getUint32(p,little);
+    val=((val>>>shift)&mask)>>>0;if(signed&&val>=sign)val-=sign*2;
+    data[j++]=val*slope+intercept;
+   }
+   p+=bytes*(stride-nx);
+  }
+ }
+ return {nx,ny,nz,sx,sy,sz,data,dirs:[x,y,z],origin:a[0].pos||[0,0,0],geometry,spacingKnown,warnings,displayInverted:f.displayInverted};
+}
+g.Dcm={parse,stack};
+})(globalThis);
+;
+// Single-file scalar NIfTI-1. The buffer has already been decompressed by the caller.
+// Voxel order is unchanged. dirs are columns of the unit voxel-to-LPS transform.
+// Field reference: NIMH NIfTI-1 header (nifti1.h), including methods 2 and 3.
+(() => {
+  'use strict';
+  const maxVoxels = 48 * 1024 * 1024;
+  const error = message => { throw new (globalThis.VFInputError || Error)(message); };
+  const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const spacing = v => [v.sx, v.sy, v.sz];
+  const dims = v => [v.nx, v.ny, v.nz];
+  const lps = ([x,y,z]) => [x === 0 ? 0 : -x, y === 0 ? 0 : -y, z === 0 ? 0 : z];
+  const codes = new Map([
+    [2,[1,'getUint8']], [4,[2,'getInt16']], [8,[4,'getInt32']],
+    [16,[4,'getFloat32']], [64,[8,'getFloat64']], [256,[1,'getInt8']],
+    [512,[2,'getUint16']], [768,[4,'getUint32']],
+    [1024,[8,'getBigInt64']], [1280,[8,'getBigUint64']]
+  ]);
+
+  function geometryOf(i16, f32, units, warnings) {
+    if (units > 3) error('Invalid NIfTI spatial units.');
+    const mm = [1,1000,1,0.001][units], spacingKnown = units !== 0;
+    if (!spacingKnown) warnings.push('Spatial units missing. Assuming mm. Check the physical scale.');
+    const q = i16(252), s = i16(254);
+    const bad = () => error('Invalid NIfTI spatial transform. Check the original file.');
+    if (q < 0 || s < 0 || q > 5 || s > 5) bad();
+    const geometry = !!(s || q);
+    let dirs = [[1,0,0],[0,1,0],[0,0,1]], origin = [0,0,0], sp;
+    const qfac = f32(76);
+    if (s) {
+      // Use the sform columns, including their scale, in preference to pixdim.
+      const col = j => lps([280,296,312].map(row => f32(row + 4*j)*mm));
+      origin = col(3);
+      const axes = [col(0),col(1),col(2)];
+      sp = axes.map(a => Math.hypot(...a));
+      dirs = axes.map((a,j) => a.map(k => k/sp[j]));
+      if (Math.max(Math.abs(dot(dirs[0],dirs[1])),Math.abs(dot(dirs[1],dirs[2])),
+                   Math.abs(dot(dirs[2],dirs[0]))) > 1e-4)
+        error('Sheared NIfTI grid. Resample to orthogonal axes before importing.');
+      // A second transform may describe a separate space, but not the opposite handedness.
+      if (q) {
+        const [x,y,z] = dirs;
+        const sign = x[0]*(y[1]*z[2]-y[2]*z[1]) + x[1]*(y[2]*z[0]-y[0]*z[2]) + x[2]*(y[0]*z[1]-y[1]*z[0]);
+        if (![0,1,-1].includes(qfac) || (sign < 0) !== (qfac < 0))
+          error('Conflicting NIfTI qform and sform handedness. Check orientation before importing.');
+      }
+    } else {
+      sp = [80,84,88].map(p => f32(p)*mm);
+      if (q) {
+        let b = f32(256), c = f32(260), d = f32(264);
+        const sq = b*b+c*c+d*d;
+        if (![0,1,-1].includes(qfac) || !Number.isFinite(sq) || sq > 1.00001) bad();
+        let a = Math.sqrt(Math.max(0,1-sq));
+        if (1-sq < 1e-7) {
+          // Float32 storage of a half-turn may leave a tiny nonzero scalar part.
+          const len = Math.sqrt(sq);
+          a = 0; b /= len; c /= len; d /= len;
+        }
+        const k = qfac < 0 ? -1 : 1;
+        dirs = [
+          lps([1-2*(c*c+d*d), 2*(b*c+a*d), 2*(b*d-a*c)]),
+          lps([2*(b*c-a*d), 1-2*(b*b+d*d), 2*(c*d+a*b)]),
+          lps([2*(b*d+a*c)*k, 2*(c*d-a*b)*k, (1-2*(b*b+c*c))*k])
+        ];
+        origin = lps([268,272,276].map(p => f32(p)*mm));
+      } else {
+        warnings.push('No coded NIfTI orientation. Using storage axes. Anatomical sides are unknown.');
+      }
+    }
+    if (!sp.every(v => v > 0 && v < 1000) || !dirs.flat().every(Number.isFinite) ||
+        !origin.every(v => Number.isFinite(v) && Math.abs(v) < 1e7)) bad();
+    return {sx:sp[0], sy:sp[1], sz:sp[2], dirs, origin, geometry, spacingKnown, niftiUnitsMissing:!spacingKnown};
+  }
+
+  function parse(buffer) {
+    const bad = () => error('Choose a complete single-file NIfTI-1 image (.nii or .nii.gz).');
+    if (!(buffer instanceof ArrayBuffer || ArrayBuffer.isView(buffer)) || buffer.byteLength < 352) bad();
+    const dv = ArrayBuffer.isView(buffer) ? new DataView(buffer.buffer,buffer.byteOffset,buffer.byteLength) : new DataView(buffer);
+    const le = dv.getInt32(0,true) === 348;
+    if ((!le && dv.getInt32(0,false) !== 348) || dv.getUint32(344,false) !== 0x6e2b3100) bad();
+    const i16 = p => dv.getInt16(p,le), f32 = p => dv.getFloat32(p,le);
+    const rank = i16(40), nx = i16(42), ny = i16(44), nz = i16(46);
+    if (rank < 3 || rank > 7 || [4,5,6,7].some(j => j<=rank && i16(40+2*j)!==1))
+      error('Choose one 3D volume. Split time series or multichannel images first.');
+    const count = nx*ny*nz;
+    if (Math.min(nx,ny,nz)<1 || Math.max(nx,ny,nz)>8192 || count > maxVoxels)
+      error('Invalid or oversized NIfTI volume. Maximum 50,331,648 voxels.');
+    const code = codes.get(i16(70));
+    if (!code || i16(72) !== 8*code[0] || typeof dv[code[1]] !== 'function')
+      error('Unsupported NIfTI data type. Export a real scalar image.');
+    const [bytes, method] = code;
+    const offset = f32(108);
+    if (!Number.isInteger(offset) || offset < 352 || offset + count*bytes > dv.byteLength) bad();
+    let slope = f32(112), intercept = f32(116);
+    if (slope === 0 || Number.isNaN(slope)) { slope=1; intercept=0; }
+    if (!Number.isFinite(slope) || !Number.isFinite(intercept))
+      error('Invalid NIfTI intensity scaling.');
+    const warnings = [], geo = geometryOf(i16, f32, dv.getUint8(123)&7, warnings);
+    const data = new Float32Array(count);
+    // Check integer labels *before* rounding doubles/scaled values to Float32.
+    let exactLabels = true;
+    for (let i=0, p=offset; i<count; i++,p+=bytes) {
+      const value = Number(dv[method](p,le))*slope + intercept;
+      data[i] = value;
+      if (!Number.isFinite(data[i]))
+        error('Non-finite or overflowing voxel value. Clean the input image first.');
+      if (value !== data[i] || !Number.isInteger(value)) exactLabels = false;
+    }
+    return {nx, ny, nz, ...geo, data, warnings, displayInverted:false, exactLabels};
+  }
+
+  function checkGrid(v, label) {
+    const invalid = () => error('Label grid does not match image dimensions, spacing, orientation or origin. Register and resample labels with nearest-neighbor interpolation first.');
+    // An unknown unit on both NIfTI grids permits numeric matching. A DICOM
+    // stack with missing PixelSpacing, however, has no numeric grid to match.
+    if (!v?.geometry || !label?.geometry || v.spacingKnown !== label.spacingKnown ||
+        (!v.spacingKnown && !(v.niftiUnitsMissing && label.niftiUnitsMissing)))
+      error('Cannot verify transforms or spatial units for both image and labels.');
+    const n = dims(v), s = spacing(v), t = spacing(label);
+    if (n.some((x,j)=>!Number.isInteger(x) || x<2 || x!==dims(label)[j]) ||
+        label.data?.length !== n[0]*n[1]*n[2]) invalid();
+    if (s.some((x,j)=> !(x>0 && t[j]>0 && Math.abs(x-t[j]) <= Math.min(x,t[j])*1e-4))) invalid();
+    for (let j=0;j<3;j++) for (let i=0;i<3;i++)
+      if (!(Math.abs(v.dirs?.[j]?.[i]-label.dirs?.[j]?.[i]) <= 1e-4)) invalid();
+    // Allow header round-off, but reject cumulative shifts even at the far corners.
+    const tol = Math.min(0.01,0.01*Math.min(...s));
+    for (let k=0;k<8;k++) {
+      const delta = [0,1,2].map(i => {
+        let d = v.origin?.[i] - label.origin?.[i];
+        for (let j=0;j<3;j++) if (k & (1<<j))
+          d += (n[j]-1)*(v.dirs?.[j]?.[i]*s[j]-label.dirs?.[j]?.[i]*t[j]);
+        return d;
+      });
+      if (!(Math.hypot(...delta) <= tol)) invalid();
+    }
+    const badLabels = () => error('Labels must be integers from 0 to 65535, with 0 as background.');
+    if (label.exactLabels === false) badLabels();
+    let any = false;
+    for (const x of label.data) {
+      if (!Number.isInteger(x) || x<0 || x>65535) badLabels();
+      if (x) any = true;
+    }
+    if (!any) error('The label map contains only background.');
+    return true;
+  }
+  globalThis.Nifti = Object.freeze({parse,checkGrid});
+})();
+;
+// Bounded, in-memory ZIP and gzip import. No disk paths are created.
+(() => {
+  'use strict';
+  const MiB = 1024 * 1024, maxSize = 256 * MiB, maxEntries = 4096;
+  const bad = 'Invalid or incomplete ZIP. Export a fresh archive.';
+  const large = 'Archive or expanded data exceeds the limit. Split into files of at most 256 MiB and 4096 entries.';
+  const unsupported = 'Only single-volume ZIP with stored or Deflate entries is supported. Unpack locally first.';
+  const damaged = 'Could not decompress the file. Check the data or unpack locally first.';
+  class ImportError extends (globalThis.VFInputError || Error) {}
+  function check(condition, reason = bad) {
+    if (!condition) throw new ImportError(reason);
+  }
+  function checkBlob(blob) {
+    check(Number.isSafeInteger(blob?.size) && blob.size >= 0 && typeof blob.slice === 'function');
+    check(blob.size <= maxSize, large);
+  }
+
+  // Stream small input chunks and stop as soon as the output budget is exceeded.
+  // Never use a gzip trailer as a trustworthy allocation size.
+  async function inflateLimited(blob, format, maxBytes = maxSize) {
+    let reader;
+    try {
+      checkBlob(blob);
+      check(Number.isSafeInteger(maxBytes) && maxBytes >= 0, large);
+      const limit = Math.min(maxBytes, maxSize);
+      check(format === 'deflate-raw' || format === 'gzip', unsupported);
+      let decoder;
+      try {
+        decoder = new DecompressionStream(format);
+      } catch {
+        throw new ImportError('This browser does not support the compression format. Unpack locally first.');
+      }
+      let offset = 0;
+      const stream = new ReadableStream({
+        async pull(controller) {
+          if (offset >= blob.size) { controller.close(); return; }
+          const end = Math.min(offset + 16384, blob.size);
+          const bytes = new Uint8Array(await blob.slice(offset, end).arrayBuffer());
+          check(bytes.length === end - offset, damaged);
+          offset = end;
+          controller.enqueue(bytes);
+        }
+      });
+      reader = stream.pipeThrough(decoder).getReader();
+      const parts = [];
+      let total = 0;
+      for (;;) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        check(total <= limit, large);
+        parts.push(value);
+      }
+      const out = new Uint8Array(total);
+      let p = 0;
+      for (const part of parts) { out.set(part, p); p += part.byteLength; }
+      return out.buffer;
+    } catch (e) {
+      if (reader) { try { await reader.cancel(); } catch {} }
+      throw e instanceof ImportError ? e : new ImportError(damaged);
+    } finally {
+      reader?.releaseLock();
+    }
+  }
+
+  const crcTable = Uint32Array.from({length: 256}, (_, n) => {
+    let c = n;
+    for (let i = 0; i < 8; ++i) c = (c >>> 1) ^ ((c & 1) ? 0xedb88320 : 0);
+    return c;
+  });
+  function crc32(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; ++i) c = (c >>> 8) ^ crcTable[(c ^ bytes[i]) & 255];
+    return (~c) >>> 0;
+  }
+  function view(buffer) {
+    const dv = new DataView(buffer);
+    return {
+      bytes: new Uint8Array(buffer),
+      u16: p => dv.getUint16(p, true),
+      u32: p => dv.getUint32(p, true)
+    };
+  }
+  async function range(blob, a, b) {
+    check(0 <= a && a <= b && b <= blob.size);
+    const data = await blob.slice(a, b).arrayBuffer();
+    check(data.byteLength === b - a);
+    return view(data);
+  }
+  function validateExtras(v, start, end) {
+    for (let i = start; i < end;) {
+      check(i + 4 <= end);
+      check(v.u16(i) !== 1, unsupported); // ZIP64
+      i += 4 + v.u16(i + 2);
+      check(i <= end);
+    }
+  }
+  function imageName(raw, directory) {
+    const path = new TextDecoder().decode(raw).replace(/\\/g, '/');
+    const parts = path.split('/'), name = parts[parts.length - 1];
+    check(!path.startsWith('/') && !/^[a-z]:/i.test(path) && !parts.includes('..') && !path.includes('\0'));
+    if (directory || !name || parts.some(p => /^__MACOSX$/i.test(p) || (p.startsWith('.') && p !== '.'))) return '';
+    if (/^(DICOMDIR|README|LICENSE|AUTORUN|thumbs\.db|desktop\.ini)$/i.test(name)) return '';
+    // Some scanners use opaque extensionless or numeric filenames.
+    return !name.includes('.') || /\.(?:dcm|dicom|ima|dic|nii(?:\.gz)?|\d+)$/i.test(name) ? name : '';
+  }
+  async function readDirectory(blob) {
+    checkBlob(blob);
+    check(blob.size >= 22);
+    const start = Math.max(0, blob.size - 65557);
+    const tail = await range(blob, start, blob.size);
+    let e = tail.bytes.length - 22;
+    for (; e >= 0; --e) {
+      if (tail.u32(e) === 0x06054b50 && e + 22 + tail.u16(e + 20) === tail.bytes.length) break;
+    }
+    check(e >= 0);
+    const count = tail.u16(e + 10), size = tail.u32(e + 12), base = tail.u32(e + 16);
+    check(!tail.u16(e + 4) && !tail.u16(e + 6) && tail.u16(e + 8) === count &&
+          count !== 0xffff && base !== 0xffffffff && size !== 0xffffffff, unsupported);
+    check(count <= maxEntries && size <= 16 * MiB, large);
+    check(base + size === start + e && count * 46 <= size);
+    const dir = await range(blob, base, base + size);
+    const entries = [];
+    let p = 0, total = 0;
+    for (let i = 0; i < count; ++i) {
+      check(p + 46 <= size && dir.u32(p) === 0x02014b50);
+      const flags = dir.u16(p + 8), method = dir.u16(p + 10);
+      const crc = dir.u32(p + 16), packed = dir.u32(p + 20), length = dir.u32(p + 24);
+      const n = dir.u16(p + 28), extra = dir.u16(p + 30), comment = dir.u16(p + 32);
+      const offset = dir.u32(p + 42), attrs = dir.u32(p + 38);
+      check(!(flags & ~0x080e) && (method === 0 || method === 8) && !dir.u16(p + 34), unsupported);
+      check(n > 0 && n <= 4096 && p + 46 + n + extra + comment <= size);
+      check(offset + 30 + n + packed <= base && (method !== 0 || packed === length));
+      total += length;
+      check(total <= maxSize, large);
+      const platform = dir.bytes[p + 5], type = (platform === 3 || platform === 19) ? attrs >>> 28 : 0;
+      check(type === 0 || type === 4 || type === 8, unsupported);
+      const raw = dir.bytes.subarray(p + 46, p + 46 + n);
+      validateExtras(dir, p + 46 + n, p + 46 + n + extra);
+      const name = imageName(raw, type === 4 || (attrs & 16));
+      entries.push({offset, name, raw, flags, method, crc, packed, length});
+      p += 46 + n + extra + comment;
+    }
+    check(p === size);
+    entries.sort((a, b) => a.offset - b.offset);
+    // Check every local record against the central directory before inflating.
+    for (let i = 0; i < entries.length; ++i) {
+      const entry = entries[i], {offset, raw, flags, method, crc, packed, length} = entry;
+      const limit = entries[i + 1]?.offset ?? base;
+      check(offset + 30 + raw.length + packed <= limit);
+      const h = await range(blob, offset, offset + 30);
+      check(h.u32(0) === 0x04034b50 && h.u16(6) === flags && h.u16(8) === method && h.u16(26) === raw.length);
+      const descriptor = (flags & 8) !== 0;
+      const fields = [crc, packed, length];
+      check(fields.every((v, j) => h.u32(14 + 4 * j) === v || (descriptor && h.u32(14 + 4 * j) === 0)));
+      entry.start = offset + 30 + raw.length + h.u16(28);
+      const end = entry.start + packed;
+      check(end <= limit);
+      const nameExtra = await range(blob, offset + 30, entry.start);
+      check(raw.every((v, j) => nameExtra.bytes[j] === v));
+      validateExtras(nameExtra, raw.length, nameExtra.bytes.length);
+      if (descriptor) {
+        check(end + 12 <= limit);
+        const d = await range(blob, end, Math.min(end + 16, limit));
+        const match = at => fields.every((v, j) => d.u32(at + j * 4) === v);
+        check(match(0) || (d.bytes.length === 16 && d.u32(0) === 0x08074b50 && match(4)));
+      }
+    }
+    return entries;
+  }
+
+  async function unpackZip(blob) {
+    try {
+      const entries = await readDirectory(blob);
+      const files = [];
+      for (const {name, start, length, packed, method, crc} of entries) {
+        if (!name) continue;
+        const part = blob.slice(start, start + packed);
+        const buffer = method === 0 ? await part.arrayBuffer() : await inflateLimited(part, 'deflate-raw', length);
+        check(buffer.byteLength === length && crc32(new Uint8Array(buffer)) === crc);
+        files.push(new File([buffer], name, {lastModified: 0}));
+      }
+      check(files.length, 'No supported image files found in the ZIP.');
+      return files;
+    } catch (e) {
+      throw e instanceof ImportError ? e : new ImportError(bad);
+    }
+  }
+  Object.assign(globalThis, {unpackZip, inflateLimited});
+})();
+;
+/* Local, bounded readers. Only synthetic identifiers and numerical grids leave this module. */
+(() => {
+  'use strict';
+  const maxBytes = 256 * 1024**2, maxCount = 4096;
+  const isInputError = err => typeof globalThis.VFInputError==='function' && err instanceof globalThis.VFInputError;
+  const fail = msg => { throw new (globalThis.VFInputError || Error)(msg); };
+  const suffix = f => /\.nii(?:\.gz)?$/i.test(f.name);
+  const tooBig='Select at most 4,096 files and 256 MiB per import. Choose a single series.';
+  const check = files => {
+    if (!files.length) fail('No readable files.');
+    if (files.length>maxCount || files.reduce((n,f)=>n+f.size,0)>maxBytes) fail(tooBig);
+  };
+  async function nii(file){
+    check([file]);
+    if (!suffix(file)) fail('Select a .nii or .nii.gz file.');
+    return Nifti.parse(/\.gz$/i.test(file.name) ?
+      await inflateLimited(file,'gzip',maxBytes) : await file.arrayBuffer());
+  }
+  async function readStudy(files, choice, progress=()=>{}){
+    check(files);
+    if(files.length===1 && /\.zip$/i.test(files[0].name)){
+      progress('Checking archive');
+      files=await unpackZip(files[0]);
+      check(files);
+    }
+    if(files.some(suffix)){
+      if(files.length!==1) fail('Choose one NIfTI at a time. Add the label map after loading.');
+      const v=await nii(files[0]);
+      return {...v,source:'NIfTI'};
+    }
+    const groups = new Map();
+    let skipped=0, problem, frames=0;
+    for(let i=0;i<files.length;i++){
+      const f=files[i];
+      if(!(i%16))progress('Reading slices '+(i+1)+' / '+files.length);
+      if(/^(?:\.|DICOMDIR$)|\.(?:json|txt|xml|bvec|bval|gif|png|jpeg|jpg|pdf|rtf|csv|html?|ini|exe|dll|md)$/i.test(f.name)){
+        skipped++; continue;
+      }
+      let d;
+      try { d=Dcm.parse(await f.arrayBuffer()); }
+      catch(err){ problem ??= err; skipped++; continue; }
+      const key=d.series ? JSON.stringify([d.series,d.meta[0].key]) : '#'+i;
+      if(!groups.has(key)) groups.set(key,{items:[],frames:0,desc:d.desc,rows:d.rows,cols:d.cols});
+      const g=groups.get(key);
+      frames+=d.frames;
+      if(frames>32768 || g.frames+d.frames>8192)
+        fail('Too many frames. Select a single series.');
+      g.items.push(d);
+      g.frames+=d.frames;
+    }
+    if(!groups.size) {
+      if(isInputError(problem)) throw problem;
+      fail('No readable MRI files found. Check the format and file permissions.');
+    }
+    const sorted=[...groups.values()].sort((a,b)=>b.frames-a.frames);
+    if((sorted.length>1 || problem) && choice==null){
+      return {choices:sorted.map(({frames,desc,rows,cols})=>({frames,desc,rows,cols})),skipped,
+        problem:isInputError(problem)?problem.message:''};
+    }
+    const group=sorted[choice??0];
+    if(!group)fail('Please reselect the series.');
+    const v=Dcm.stack(group.items);
+    if(skipped)v.warnings.push('Skipped '+skipped+(skipped===1?' file.':' files.')+' Check series completeness.');
+    return {...v,source:group.desc==='MRI'?'DICOM':'DICOM · '+group.desc};
+  }
+  async function readMap(file,v){
+    const m=await nii(file);
+    Nifti.checkGrid(v,m);
+    return Uint16Array.from(m.data);
+  }
+  Object.assign(globalThis,{readStudy,readMap});
+})();
+;
+// A teaching phantom built from analytic shapes. All signal, grooves, labels
+// and proportions are invented. No image, atlas or patient data are used.
+(() => {
+  'use strict';
+  const {abs, min, max, sin, cos, sqrt, atan2} = Math;
+  const sq = a => a*a;
+  const cap = t => max(0,min(1,t));
+  const blend = (a,b,k) => max(a,b) + .25/k * sq(max(0,k-abs(a-b)));
+  // A map of grooves on a half-ellipsoid. Curve coordinates run from the
+  // anterior to posterior pole and from the top of the dome down the side.
+  function grooves(){
+    const W=193,H=211,d=new Float32Array(W*H);
+    function trace(depth,points) {
+      let x=points[0]+96,y=points[1]+10;
+      for(let i=2;i<points.length;i+=2){
+        const u=points[i]+96,v=points[i+1]+10;
+        const dx=u-x,dy=v-y,dd=dx*dx+dy*dy;
+        const squash=max(.22,cos((x+u-192)/112));
+        const r=Math.ceil(11/squash);
+        for(let j=max(0,min(y,v)-r);j<=min(H-1,max(y,v)+r);j++){
+          for(let k=max(0,min(x,u)-12);k<=min(W-1,max(x,u)+12);k++){
+            const t=cap(((k-x)*dx+(j-y)*dy)/dd);
+            const m=sq(k-x-t*dx)+sq((j-y-t*dy)*squash);
+            const s=depth/(1+m/10);
+            d[j*W+k]=max(d[j*W+k],s);
+          }
+        }
+        x=u;y=v;
+      }
+    }
+    trace(16,[23,-4,18,13,19,25,9,36,13,46,2,60,-4,79]);
+    trace(12,[8,3,6,15,-1,20,0,30,-11,42,-9,57,-19,76]);
+    trace(11,[-12,44,-22,38,-31,40,-44,34,-51,41,-67,42]);
+    trace(8,[-67,14,-54,17,-48,10,-34,16,-21,14,-17,23]);
+    trace(7,[-34,16,-29,23,-30,40]);
+    trace(8,[-12,-3,-19,13]);
+    trace(12,[-8,58,-24,58,-30,69,-41,62,-50,71,-67,69]);
+    trace(8,[-17,72,-27,83,-39,79,-46,93]);
+    trace(9,[-67,112,-61,88,-51,89]);
+    trace(7,[-74,53,-74,91]);
+    trace(8,[-48,-3,-45,14]);
+    trace(9,[-62,136,-55,122,-47,123,-42,117]);
+    trace(9,[-38,127,-38,158,-48,164]);
+    trace(12,[38,-5,33,18,25,36,28,48,16,61,12,80]);
+    trace(7,[37,25,45,26,55,18,57,2]);
+    trace(11,[26,49,39,44,52,49,58,38,72,45]);
+    trace(8,[28,61,42,64,50,74]);
+    trace(10,[53,50,61,71,73,77,67,101]);
+    trace(9,[59,74,49,84,56,95,52,108]);
+    trace(8,[59,101,69,109,71,136]);
+    trace(7,[61,14,69,30]);
+    trace(17,[-46,144,-42,115,-30,100,-12,98,1,91,16,94,27,83,36,84]);
+    trace(9,[-16,96,-14,86]);
+    trace(12,[-33,134,-21,122,-8,120,0,109,23,111,39,94]);
+    trace(10,[-29,152,-13,140,6,136,17,123,38,127,49,118,57,127]);
+    trace(9,[-24,178,-10,161,15,166,31,145,43,144,51,134]);
+    trace(7,[1,142,6,154]);
+    trace(7,[21,173,33,170,50,154,61,159]);
+    trace(6,[-56,184,-52,155]);
+    return d;
+  }
+
+  globalThis.makeDemo=function makeDemo(){
+    const nx=168,ny=192,nz=176,sx=1.15,sy=1.2,sz=1.15;
+    const count=nx*ny*nz,data=new Float32Array(count),labels=new Uint16Array(count);
+    const field=grooves();
+    let seed=137;
+    for(let k=0,p=0;k<nz;k++) {
+      const z=(k-(nz-1)/2)*sz;
+      const neck=cap((-z-17)/52);
+      const stemX=10.5+5*cap(1-sq((z+25)/18))-3.4*neck;
+      const stemY=6+15*neck,stemR=10+6*cap(1-sq((z+26)/14))-2.1*neck;
+      for(let j=0;j<ny;j++) {
+        const y=(j-(ny-1)/2)*sy;
+        const scalp=sq((y-2)/104)+sq((z-9)/86);
+        const face=sq((y+44)/51)+sq((z+32)/58);
+        const bridge=sq((y+95+z*.15)/18)+sq((z+20)/21);
+        const throat=sq((y-19)/47)+sq(max(0,z+43)/35);
+        const py=(y-2)/89,stemBase=sq((y-stemY)/stemR);
+        const cerY=sq((y-41)/35),cerZ=(z+34-.08*(y-44))/24;
+        const nape=sq((y-41)/52)+sq((z+31)/40);
+        const mouth=cap(1-sq((z+59)/2.8))*2.4;
+        const lips=cap(1-sq((z+59)/8))*4.3;
+        const cheek=cap(1-sq((z+32)/19));
+        const orbitZ=sq((z+14)/13);
+        const front=cap((-y-24)/34),rear=cap((y-2)/32);
+        const bend=sin(.13*y)+sin(.18*z);
+        for(let i=0;i<nx;i++,p++){
+          const x=(i-(nx-1)/2)*sx,ax=abs(x);
+          const crown=(1-sqrt(sq(x/84)+scalp))*87;
+          const jaw=(1-sqrt(sq(x/(68-17*neck))+face))*55;
+          const occiput=(1-sqrt(sq(x/70)+nape))*55;
+          const nose=(1-sqrt(sq(x/13)+bridge))*18;
+          const ear=(1-sqrt(sq((ax-80)/9)+sq((y-5)/16)+sq((z+12)/29)))*12;
+          const collar=(1-sqrt(sq(x/47)+throat))*44;
+          let shell=blend(blend(crown,collar,14),blend(jaw,nose,9),11);
+          shell=blend(blend(shell,ear,3),occiput,12);
+          if(y<-50) {
+            const brow=cap(1-sq((ax-30)/23)-sq((z+12)/19));
+            shell+=cap((-y-50)/28)*(cheek*5*cap(1-sq((ax-34)/24))+(lips-mouth)*cap(1-sq(ax/22))-6*brow*brow);
+          }
+          shell=min(shell,z+94);
+          if(shell<=0)continue;
+          let tag=shell<3.9?6:0;
+          let signal=shell<3.9?117:shell<7?184:shell<13?23:43;
+          if(shell>=7 && (crown<14||z<-32)) signal=91;
+          const orbit=sq((ax-30)/13)+sq((y+63)/13)+orbitZ;
+          if(orbit<1.32)signal=orbit<.95?29:167;
+          const stem=sq(x/stemX)+stemBase;
+          if(z<3&&z>-76&&stem<1){
+            tag=4;signal=stem<.62?184:152;
+          }
+          let cb=sq((ax-22)/31)+cerY+cerZ*cerZ;
+          if(cb<1.23&&tag!==4){
+            const fold=sq(.5+.5*sin(1.2*z+.26*y+.036*x+.006*x*x+1.8*sin(.12*y)+.6*sin(.14*x+.09*z)));
+            cb+=.155*fold+.07*sin(.17*x+.08*y);
+            if(cb<=1) {
+              tag=3;signal=cb<.59?170+18*sin(.64*z+.28*y):145;
+            }
+          }
+          const px=ax/68,flatten=cap(1-ax/54);
+          const base=13*front+7*rear+(6+15*rear)*flatten;
+          const pz=(z-16+py*2-cap((16-z)/40)*base)/(z>16?61:59);
+          const sum=px*px+py*py+pz*pz;
+          const len=sqrt(.85*sum+.15*(sq(px*px)+sq(py*py)+sq(pz*pz)));
+          if(len<1.07&&tag!==4&&tag!==3){
+            const lateral=cap((ax-16)/27);
+            const bottom=-26-15*lateral+14*front+17*rear;
+            let margin=-blend(-65*(1-len),bottom-z,9);
+            if(margin>-2) {
+              if(len>.57) {
+                const a=56*atan2(py,sqrt(px*px+pz*pz)),b=60*atan2(px,pz),side=x<0?-1:1;
+                const u=a+2.6*sin(.19*b+.081*a)+1.55*sin(.32*b-.12*a)+side*1.8*sin(.14*a+.23*b);
+                const v=b+2.3*sin(.17*a-.08*b)+1.7*sin(.33*a+.11*b)+side*1.5*sin(.26*a-.19*b);
+                const tx=u+96,ty=v+10,l=tx|0,m=ty|0;
+                const t=m*193+l,fx=tx-l,fy=ty-m;
+                const depth=(1-fy)*((1-fx)*field[t]+fx*field[t+1])+fy*((1-fx)*field[t+193]+fx*field[t+194]);
+                const fade=cap((83-abs(a))/32),strength=fade*fade*(3-2*fade);
+                margin-=strength*(depth+.62*sin(.19*u-.12*v)+.56*sin(.14*v+.23*u));
+              }
+              const seam=ax-.35-1.5*cap((len-.65)/.37);
+              margin=-blend(-margin,-seam,5);
+              if(margin>0) {
+                tag=x<0?1:2;
+                signal=margin<4.5?139:margin<6?155:190;
+                const horn=sq((ax-10-.012*sq(y+3))/5.5)+sq(y/39)+sq((z-23+.008*y*y)/6);
+                if(horn<1){tag=5;signal=24;}
+              } else if(!tag)signal=33;
+            }
+          }
+          // Fixed-seed grain and a smooth intensity bias mimic slice texture.
+          seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+          data[p]=signal+4*bend+((seed>>>24)-127.5)*.081;
+          labels[p]=tag;
+        }
+      }
+    }
+    // Remove isolated surface samples introduced where folds meet at a tip.
+    const stride=nx*ny;
+    for (let p=stride;p<count-stride;p++) {
+      const k=labels[p];
+      if((k===1||k===2)&&k!==labels[p-1]&&k!==labels[p+1]&&k!==labels[p-nx]&&
+          k!==labels[p+nx]&&k!==labels[p-stride]&&k!==labels[p+stride]){
+        labels[p]=0;data[p]=33;
+      }
+    }
+    return {nx,ny,nz,sx,sy,sz,data,labels,dirs:[[1,0,0],[0,1,0],[0,0,1]],
+      origin:[-(nx-1)*sx/2,-(ny-1)*sy/2,-(nz-1)*sz/2],geometry:true,spacingKnown:true,
+      warnings:[],displayInverted:false};
+  };
+})();
+;
+/* Anatomical *candidates* for visual exploration. No learned atlas, no diagnosis.
+   Coordinates follow the input grid. Setting a threshold to 0 selects auto. */
+(function (root) {
+  'use strict';
+  const clamp = (x,lo,hi) => Math.max(lo,Math.min(hi,x));
+  const quantile = (h,p) => {
+    let n=0;
+    for(let i=0;i<h.length;i++) n+=h[i];
+    if(!n) return 0;
+    let k=Math.ceil(n*p);
+    for(let i=0;i<h.length;i++) if((k-=h[i])<=0) return i;
+    return h.length-1;
+  };
+  function otsu(h) {
+    let n=0,sum=0,cnt=0,s=0,best=0,a=0,b=0;
+    for(let i=0;i<256;i++){n+=h[i];sum+=i*h[i];}
+    for(let i=0;i<255;i++) {
+      cnt+=h[i]; s+=i*h[i]; if(!cnt || cnt===n) continue;
+      const e=(s*n-sum*cnt)**2/(cnt*(n-cnt));
+      if(e>best) {best=e; a=b=i;}
+      else if(e===best) b=i;
+    }
+    return (a+b)/2;
+  }
+
+  root.segmentMRI=function segmentMRI(v,options={}) {
+    const {nx,ny,nz,sx,sy,sz,data}=v, dims=[nx,ny,nz], sp=[sx,sy,sz],
+          strides=[1,nx,nx*ny], plane=nx*ny, N=nx*ny*nz;
+    if(!dims.every(a=>Number.isSafeInteger(a)&&a>0) || N>32000000 ||
+       !sp.every(a=>Number.isFinite(a)&&a>0&&a<1000) || !data || data.length!==N)
+      throw new (globalThis.VFInputError || Error)('Invalid volume dimensions or spacing.');
+    const settings={headThreshold:0,brainThreshold:0,erosionMM:clamp(Number(options.erosionMM)||3.5,0.5,12)};
+    const head=new Uint8Array(N),brain=new Uint8Array(N),warnings=[];
+    const result={head,brain,warnings,settings};
+    if(Math.min(...dims)<3) {warnings.push('Too few slices to estimate surfaces.');return result;}
+
+    const all=new Uint32Array(256),corner=new Uint32Array(256);
+    let upper=0,lower=255;
+    for(let z=0,i=0;z<nz;z++)for(let y=0;y<ny;y++){
+      const edge=(z<nz*.15||z>=nz*.85)&&(y<ny*.15||y>=ny*.85);
+      for(let x=0;x<nx;x++,i++) {
+        const t=data[i]; all[t]++; if(t>upper) upper=t; if(t<lower) lower=t;
+        if(edge&&(x<nx*.15||x>=nx*.85)) corner[t]++;
+      }
+    }
+    if(upper===lower) {warnings.push('No intensity variation.');return result;}
+    const hi=quantile(all,.995)||upper, noise=quantile(corner,.90);
+    const a=clamp(Math.max(hi*.10,otsu(all)*.60,noise*1.35+1),1,Math.max(1,hi*.32));
+    const th=settings.headThreshold=clamp(Math.round(+options.headThreshold||a),1,255);
+    let fg=0;
+    for(let i=0;i<N;i++) fg+=(head[i]=+(data[i]>=th));
+    if(fg<8||fg>N*.95) {head.fill(0);warnings.push('The threshold could not separate background from tissue. Try a different value.');return result;}
+
+    // A separable lower envelope of parabolas yields exact squared distances
+    // between voxel centres in physical mm. Z spacing can differ from X and Y.
+    const queue=new Int32Array(N),d=new Float32Array(N),m=Math.max(...dims),
+          sites=new Int32Array(m),cuts=new Float64Array(m+1),cost=new Float64Array(m);
+    const INF=1e18;
+    function line(start,step,n,w) {
+      let k=-1;
+      for(let j=0,p=start;j<n;j++,p+=step) {
+        const cj=d[p]; if(cj>=INF/2) continue;
+        let cut=-Infinity;
+        while(k>=0) {
+          const b=sites[k];
+          cut=(j+b+(cj-cost[k])/(w*(j-b)))/2;
+          if(cut>cuts[k]) break;
+          k--;
+        }
+        k++; sites[k]=j;cost[k]=cj;cuts[k]=k?cut:-Infinity;
+      }
+      if(k<0) return;
+      cuts[k+1]=Infinity;
+      k=0;
+      for(let j=0,p=start;j<n;j++,p+=step) {
+        while(cuts[k+1]<j) k++;
+        const t=j-sites[k];
+        d[p]=cost[k]+w*t*t;
+      }
+    }
+    function edt(mask,target) {
+      for(let i=0;i<N;i++) d[i]=mask[i]===target?0:INF;
+      for(let i=0;i<N;i+=nx)line(i,1,nx,sx*sx);
+      for(let z=0;z<N;z+=plane)for(let x=0;x<nx;x++)line(z+x,nx,ny,sy*sy);
+      for(let i=0;i<plane;i++)line(i,plane,nz,sz*sz);
+    }
+
+    // Fill only voids cut off from the plane's exterior. Use three directions
+    // so a gap on a sagittal or axial plane need not open the entire shell.
+    function fillVoids(axis) {
+      const j=(axis+1)%3,k=(axis+2)%3,W=dims[j],H=dims[k],u=strides[j],w=strides[k];
+      for(let s=0;s<dims[axis];s++) {
+        const base=s*strides[axis];
+        let count=0;
+        function exterior(x,y) {
+          const i=base+x*u+y*w;
+          if(!head[i]) {head[i]=2;queue[count++]=x+y*W;}
+        }
+        for(let x=0;x<W;x++){exterior(x,0);exterior(x,H-1);}
+        for(let y=1;y<H-1;y++){exterior(0,y);exterior(W-1,y);}
+        for(let c=0;c<count;c++) {
+          const q=queue[c],x=q%W,y=(q/W)|0;
+          if(x) exterior(x-1,y);
+          if(x+1<W) exterior(x+1,y);
+          if(y) exterior(x,y-1);
+          if(y+1<H) exterior(x,y+1);
+        }
+        for(let y=0;y<H;y++)for(let x=0,i=base+y*w;x<W;x++,i+=u) head[i]=+(head[i]!==2);
+      }
+    }
+    // Keep a 6-connected solid component. The selected one is the largest by
+    // voxel count, without assigning a particular structure to a fixed location.
+    function largest(mask) {
+      let peak=0,id=-1;
+      function walk(index,from,to) {
+        let count=1;
+        queue[0]=index; mask[index]=to;
+        for(let c=0;c<count;c++) {
+          const i=queue[c],x=i%nx,p=i%plane;
+          if(x&&mask[i-1]===from){mask[i-1]=to;queue[count++]=i-1;}
+          if(x+1<nx&&mask[i+1]===from){mask[i+1]=to;queue[count++]=i+1;}
+          if(p>=nx&&mask[i-nx]===from){mask[i-nx]=to;queue[count++]=i-nx;}
+          if(p<plane-nx&&mask[i+nx]===from){mask[i+nx]=to;queue[count++]=i+nx;}
+          if(i>=plane&&mask[i-plane]===from){mask[i-plane]=to;queue[count++]=i-plane;}
+          if(i<N-plane&&mask[i+plane]===from){mask[i+plane]=to;queue[count++]=i+plane;}
+        }
+        return count;
+      }
+      for(let i=0;i<N;i++) if(mask[i]===1){
+        const size=walk(i,1,2);
+        if(size>peak){peak=size;id=i;}
+      }
+      if(id>=0) walk(id,2,1);
+      for(let i=0;i<N;i++) if(mask[i]===2) mask[i]=0;
+      return peak;
+    }
+
+    const close=Math.max(3.5,1.55*Math.min(...sp));
+    edt(head,1);
+    for(let i=0;i<N;i++) head[i]=+(d[i]<=close*close+1e-5);
+    fillVoids(2);fillVoids(1);fillVoids(0);
+    largest(head);
+    edt(head,0);
+    const inner=new Uint32Array(256);
+    let volume=0,clipped=0;
+    for(let i=0;i<N;i++) {
+      if((head[i]=+(d[i]>close*close+1e-5))) {
+        volume++;
+        if(i<plane||i>=N-plane||i%nx===0||i%nx===nx-1||i%plane<nx||i%plane>=plane-nx) clipped++;
+        if(d[i]>(close+12)**2&&data[i]>=th) inner[data[i]]++;
+      }
+    }
+    if(!volume||volume>N*.93) {
+      head.fill(0); warnings.push('No reliable envelope. Try adjusting the outer threshold.');return result;
+    }
+    if(clipped>Math.pow(volume,2/3)*.10) warnings.push('Surface intersects the scan boundary. Edges may be capped.');
+    if(Math.max(...sp)>4) warnings.push('Wide spacing limits surface detail.');
+    const mid=quantile(inner,.50)||hi*.65;
+    const auto=Math.max(th,mid*.52);
+    const tb=settings.brainThreshold=clamp(Math.round(+options.brainThreshold||auto),1,255);
+    const inset=close+4;
+    for(let i=0;i<N;i++) brain[i]=+(d[i]>inset*inset&&data[i]>=tb);
+    const r=settings.erosionMM;
+    edt(brain,0);
+    for(let i=0;i<N;i++) brain[i]=+(d[i]>r*r+1e-5);
+    const core=largest(brain);
+    if(core<Math.max(6,volume*.006)) {
+      brain.fill(0); warnings.push('No stable inner candidate. Try another threshold or erosion radius.');return result;
+    }
+    edt(brain,1);
+    const limit=(r+Math.min(.8,.5*Math.min(...sp)))**2;
+    let kept=0;
+    for(let i=0;i<N;i++) kept+=(brain[i]=+(d[i]<=limit+1e-5&&head[i]&&data[i]>=tb));
+    if(kept<volume*.05||kept>volume*.92) {
+      brain.fill(0); warnings.push('Unstable inner volume fraction. Candidate hidden.');
+    } else if(kept<volume*.18||kept>volume*.70) warnings.push('The inner estimate may omit tissue or include adjacent structures. Compare with the slices.');
+    return result;
+  };
+})(globalThis);
+;
+// Binary surface nets on voxel centres. Everything in this file runs offline.
+(() => {
+  'use strict';
+  // Bit 0..7 of a case is the corner at (bitIndex & 1, bitIndex >> 1 & 1, bitIndex >> 2).
+  const center = new Float32Array(256 * 3), crossing = new Uint8Array(256);
+  for (let m = 1; m < 255; ++m) {
+    let n = 0;
+    for (let start = 0; start < 8; ++start) {
+      for (let d = 1; d <= 4; d *= 2) {
+        if (start & d || !(((m >> start) ^ (m >> (start + d))) & 1)) continue;
+        for (let k = 0; k < 3; ++k) center[3*m+k] += d === 1<<k ? 0.5 : (start>>k)&1;
+        ++n;
+        if (start === 0) crossing[m] |= d;
+      }
+    }
+    for (let k = 0; k < 3; ++k) center[3*m+k] /= n;
+  }
+
+  function makeMesh(mask, v) {
+    const {nx, ny, nz, sx, sy, sz} = v;
+    if (![nx,ny,nz].every(n=>Number.isSafeInteger(n)&&n>0) ||
+        ![sx,sy,sz].every(s=>Number.isFinite(s)&&s>0) ||
+        mask.length !== nx*ny*nz || (nx+2)*(ny+2)*(nz+2)>180000000)
+      throw new (globalThis.VFInputError || Error)('Invalid model dimensions or spacing.');
+    // A 1-voxel zero halo closes contours touching the array edges.
+    const w=nx+2, wh=w*(ny+2), a=new Uint8Array(wh*(nz+2));
+    for (let z=0,i=0; z<nz; ++z) for (let y=0; y<ny; ++y) {
+      let q=(z+1)*wh+(y+1)*w+1;
+      for (let x=0; x<nx; ++x) a[q++] = mask[i++] ? 1 : 0;
+    }
+    // In forward order each source voxel can be overwritten with its cube's case.
+    let nv = 0, nq = 0;
+    for (let z=0; z<=nz; ++z) for (let y=0; y<=ny; ++y) {
+      let q=z*wh+y*w;
+      for (let x=0; x<=nx; ++x,++q) {
+        const m=a[q] | a[q+1]<<1 | a[q+w]<<2 | a[q+w+1]<<3 |
+                a[q+wh]<<4 | a[q+wh+1]<<5 | a[q+wh+w]<<6 | a[q+wh+w+1]<<7;
+        a[q]=m;
+        if (m===0 || m===255) continue;
+        ++nv;
+        const e=crossing[m];
+        nq += (e&1)+((e>>1)&1)+(e>>2);
+      }
+    }
+    if (nv>780000 || nq>1050000) throw new (globalThis.VFInputError || Error)('Surface too complex. Increase threshold or reduce 3D resolution.');
+    const positions = new Float32Array(nv*3), normals = new Float32Array(nv*3);
+    if (!nv) return {positions, normals, indices:new Uint32Array(0)};
+    const quad=new Uint32Array(nq*4), row=nx+1, plane=row*(ny+1), last=new Uint32Array(plane*2);
+    let iv=0, iq=0;
+    for (let z=0; z<=nz; ++z) {
+      const zback = z%2 ? plane : -plane;
+      for (let y=0; y<=ny; ++y) {
+        let q=z*wh+y*w, l=(z%2)*plane+y*row;
+        for (let x=0; x<=nx; ++x, ++q, ++l) {
+          const m=a[q];
+          if (m===0 || m===255) continue;
+          const id=iv++;
+          last[l]=id;
+          positions[3*id]   = (x+center[3*m]  -(nx+1)*0.5)*sx;
+          positions[3*id+1] = (y+center[3*m+1]-(ny+1)*0.5)*sy;
+          positions[3*id+2] = (z+center[3*m+2]-(nz+1)*0.5)*sz;
+          // Each sign-changing edge emits exactly one quad facing away from the solid.
+          for (let d=1; d<=4; d*=2) {
+            if (!(crossing[m]&d)) continue;
+            const u=d===1?row:d===2?zback:1, t=d===1?zback:d===2?1:row;
+            quad[iq++]=id;
+            quad[iq++]=last[l-((m&1)?u:t)];
+            quad[iq++]=last[l-u-t];
+            quad[iq++]=last[l-((m&1)?t:u)];
+          }
+        }
+      }
+    }
+    // Taubin smoothing using quad neighbours to avoid diagonal-dependent bias.
+    const deg=new Uint8Array(nv);
+    for (let j=0; j<quad.length; ++j) deg[quad[j]]+=2;
+    const p=positions, sum=normals;
+    for (const factor of [0.45,-0.47,0.45,-0.47,0.45,-0.47]) {
+      sum.fill(0);
+      for (let j=0; j<quad.length; j+=4) {
+        const a=3*quad[j], b=3*quad[j+1], c=3*quad[j+2], d=3*quad[j+3];
+        for (let k=0; k<3; ++k) {
+          const bd=p[b+k]+p[d+k], ac=p[a+k]+p[c+k];
+          sum[a+k]+=bd; sum[b+k]+=ac; sum[c+k]+=bd; sum[d+k]+=ac;
+        }
+      }
+      for (let j=0; j<nv; ++j) for (let k=3*j; k<3*j+3; ++k)
+        p[k]+=factor*(sum[k]/deg[j]-p[k]);
+    }
+    const indices=new Uint32Array(nq*6);
+    function dist(i,j) {
+      const x=p[3*i]-p[3*j], y=p[3*i+1]-p[3*j+1], z=p[3*i+2]-p[3*j+2];
+      return x*x+y*y+z*z;
+    }
+    for (let i=0,j=0; i<quad.length; i+=4) {
+      let a=quad[i],b=quad[i+1],c=quad[i+2],d=quad[i+3];
+      if (dist(a,c)>dist(b,d)) {const t=a; a=b; b=c; c=d; d=t;}
+      indices[j++]=a; indices[j++]=b; indices[j++]=c;
+      indices[j++]=a; indices[j++]=c; indices[j++]=d;
+    }
+    normals.fill(0);
+    for (let j=0; j<indices.length; j+=3) {
+      const a=3*indices[j], b=3*indices[j+1], c=3*indices[j+2];
+      const ax=p[b]-p[a],ay=p[b+1]-p[a+1],az=p[b+2]-p[a+2];
+      const bx=p[c]-p[a],by=p[c+1]-p[a+1],bz=p[c+2]-p[a+2];
+      const x=ay*bz-az*by, y=az*bx-ax*bz, z=ax*by-ay*bx;
+      for (let k=j; k<j+3; ++k) {
+        const h=3*indices[k];
+        normals[h]+=x; normals[h+1]+=y; normals[h+2]+=z;
+      }
+    }
+    for (let j=0; j<normals.length; j+=3) {
+      const x=normals[j], y=normals[j+1], z=normals[j+2], n=Math.sqrt(x*x+y*y+z*z);
+      if (n>1e-15) {normals[j]=x/n; normals[j+1]=y/n; normals[j+2]=z/n;}
+      else normals[j+2]=1;
+    }
+    return {positions,normals,indices};
+  }
+
+  function writeGLB(layers) {
+    const gltf={
+      asset:{version:'2.0',generator:'MRI surface nets'},
+      scene:0, scenes:[{nodes:[]}], nodes:[], meshes:[], materials:[],
+      buffers:[{byteLength:0}], bufferViews:[], accessors:[]
+    };
+    const streams=[];
+    function accessor(data, type, extra={}) {
+      const i=streams.length, index=type==='SCALAR';
+      const view={buffer:0,byteOffset:gltf.buffers[0].byteLength,byteLength:data.byteLength,
+                  target:index?34963:34962};
+      gltf.bufferViews.push(view);
+      gltf.buffers[0].byteLength+=data.byteLength;
+      const a={bufferView:i,componentType:index?5125:5126,count:index?data.length:data.length/3,type,...extra};
+      gltf.accessors.push(a);
+      streams.push(new Uint8Array(data.buffer,data.byteOffset,data.byteLength));
+      return i;
+    }
+    function unit(x) {
+      if (!Number.isFinite(x)) throw new (globalThis.VFInputError || Error)('Invalid color or opacity.');
+      return Math.max(0,Math.min(1,x));
+    }
+    function linear(x) {x=unit(x);return x<=0.04045?x/12.92:Math.pow((x+0.055)/1.055,2.4);}
+    for (const {mesh,name,color=[1,1,1],opacity=1} of layers) {
+      if (!mesh || !mesh.indices.length) continue;
+      const {positions,normals,indices,colors}=mesh, i=gltf.meshes.length;
+      if (!positions.length || positions.length%3 || normals.length!==positions.length ||
+          indices.length%3 || (colors && colors.length!==positions.length))
+        throw new (globalThis.VFInputError || Error)('Incomplete mesh.');
+      const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+      const p=new Float32Array(positions.length),n=new Float32Array(positions.length);
+      // LPS mm -> glTF metres. +Y superior, +Z anterior. Determinant +1.
+      for (let j=0; j<p.length; j+=3) {
+        p[j]=positions[j]/1000; p[j+1]=positions[j+2]/1000; p[j+2]=-positions[j+1]/1000;
+        n[j]=normals[j]; n[j+1]=normals[j+2]; n[j+2]=-normals[j+1];
+        for (let k=0; k<3; ++k) {
+          const a=p[j+k];
+          if (!Number.isFinite(a)||!Number.isFinite(n[j+k])) throw new (globalThis.VFInputError || Error)('Invalid mesh coordinates.');
+          min[k]=Math.min(min[k],a); max[k]=Math.max(max[k],a);
+        }
+      }
+      const attrs={POSITION:accessor(p,'VEC3',{min,max}),NORMAL:accessor(n,'VEC3')};
+      const rgb=colors?[1,1,1]:[linear(color[0]),linear(color[1]),linear(color[2])];
+      if (colors) attrs.COLOR_0=accessor(Float32Array.from(colors,linear),'VEC3');
+      for (let j=0; j<indices.length; ++j) if (indices[j]>=p.length/3) throw new (globalThis.VFInputError || Error)('Triangle indices out of range.');
+      const mat={name,pbrMetallicRoughness:{baseColorFactor:[...rgb,unit(opacity)],metallicFactor:0,roughnessFactor:0.72},
+                 alphaMode:opacity<1?'BLEND':'OPAQUE',doubleSided:false};
+      gltf.materials.push(mat);
+      const primitive={attributes:attrs,indices:accessor(indices instanceof Uint32Array ? indices : new Uint32Array(indices),'SCALAR'),material:i,mode:4};
+      gltf.meshes.push({name,primitives:[primitive]});
+      gltf.nodes.push({name,mesh:i});
+      gltf.scenes[0].nodes.push(i);
+    }
+    if (!streams.length) throw new (globalThis.VFInputError || Error)('No surfaces to export.');
+    const json=new TextEncoder().encode(JSON.stringify(gltf)), jslen=(json.length+3)&~3;
+    const out=new Uint8Array(28+jslen+gltf.buffers[0].byteLength), dv=new DataView(out.buffer);
+    function u32(off,val){dv.setUint32(off,val,true);}
+    u32(0,0x46546c67);u32(4,2);u32(8,out.length);u32(12,jslen);u32(16,0x4e4f534a);
+    out.fill(32,20,20+jslen);out.set(json,20);
+    u32(20+jslen,gltf.buffers[0].byteLength);u32(24+jslen,0x004e4942);
+    let offset=28+jslen;
+    for (const s of streams) {out.set(s,offset);offset+=s.length;}
+    return out;
+  }
+  globalThis.makeMesh=makeMesh;
+  globalThis.writeGLB=writeGLB;
+})();
+;
+// Two intentionally distinct dictionaries. Imported maps never inherit these names.
+const anatomy = (() => {
+  const lite={}, synth={};
+  function pair(table,left,right,name,a,b,group){
+    table[left]=['Left '+name,a,group,'left'];
+    table[right]=['Right '+name,b,group,'right'];
+  }
+  pair(lite,1,2,'frontal lobe','#71c2fb','#6097e5','surface');
+  pair(lite,3,4,'parietal lobe','#7cdec2','#42bea2','surface');
+  pair(lite,5,6,'temporal lobe','#ffa68b','#eb7b79','surface');
+  pair(lite,7,8,'occipital lobe','#c6a1ff','#a584e4','surface');
+  pair(lite,9,10,'deep cerebrum','#ffe095','#efb74d','deep');
+  pair(lite,11,12,'cerebellum','#e39bd0','#cc6cac','lower');
+  lite[13]=['Brainstem','#b6ce84','lower','midline'];
+  pair(lite,14,15,'lateral ventricle','#84eeff','#3ccada','fluid');
+  pair(synth,2,41,'cerebral white matter','#f4dfaa','#dbb98b','white');
+  pair(synth,3,42,'cerebral cortex','#83bcf4','#f59c8b','surface');
+  pair(synth,4,43,'lateral ventricle','#60e4ff','#4badd9','fluid');
+  pair(synth,5,44,'inferior lateral ventricle','#88c2ff','#6393ea','fluid');
+  pair(synth,7,46,'cerebellar white matter','#cff29d','#a6c163','lower');
+  pair(synth,8,47,'cerebellar cortex','#79e3c1','#46b797','lower');
+  pair(synth,10,49,'thalamus','#c0a4ff','#a881ed','deep');
+  pair(synth,11,50,'caudate','#ffb49c','#e78975','deep');
+  pair(synth,12,51,'putamen','#ffd27b','#e8ac56','deep');
+  pair(synth,13,52,'pallidum','#e3ed7c','#c0ca56','deep');
+  synth[14]=['Third ventricle','#6bc3ce','fluid','midline'];
+  synth[15]=['Fourth ventricle','#80c6f1','fluid','midline'];
+  synth[16]=['Brainstem','#d5b7fb','lower','midline'];
+  pair(synth,17,53,'hippocampus','#f897ce','#d96eb7','deep');
+  pair(synth,18,54,'amygdala','#ff8694','#cd596d','deep');
+  synth[24]=['Cerebrospinal fluid','#b6ddff','csf','midline'];
+  pair(synth,26,58,'nucleus accumbens','#92e5ab','#73bc87','deep');
+  pair(synth,28,60,'ventral diencephalon','#6deddb','#44bca7','deep');
+  return {lite,synth};
+})();
+;
+// Portable model. Noncommercial use. See NOTICE.md.
+const VFWeights = [{"w":[-0.367252,0.932436,1.16438,-0.046134,-0.085719,0.238937,0.374689,0.041634,0.167531,0.53521,0.524173,-0.629247,0.611915,0.212612,0.158672,-0.198452,-0.010815,-0.175182,-2.32653,-1.344123,-0.104887,0.785458,0.788076,0.207618,0.024657,0.982827,-0.360941,0.049137,0.634673,-0.159105,-0.144726,-0.619915,0.372018,-0.007656,0.035257,0.504708,0.614319,0.929264,0.231499,-0.060142,-0.28608,0.356257,-0.454408,-0.197669,-0.007179,-0.550604,0.461228,-0.577227,-0.072554,-0.049439,-0.138892,-0.95112,0.752463,0.06964,-0.014226,0.106163,0.155411,-1.294989,-0.059133,-0.14735,1.104189,-0.497405,0.193394,-0.012969,0.031151,0.390092,1.215802,0.099437,-0.038774,-0.338881,-0.830298,-1.057096,0.617592,0.062145,0.021976,0.58708,-0.41335,-0.433047,-0.028453,0.137667,0.145242,0.04276,-0.641487,0.287969,-0.161396,-0.327155,-0.652546,-1.40778,0.020729,-0.067484,-0.122317,1.225203,-0.890877,0.050106,-0.297288,1.081645,-0.27672,0.469662,-0.016877,-0.077299,-0.476686,1.119966,-1.065748,0.037887,-0.224933,-0.118317,0.539918,0.692316,-0.280608,-0.234119,0.575926,0.90602,-0.660645,0.060281,-0.069936,0.865832,1.081934,0.111089,-0.156483,0.425034,-1.248978,-1.116444,-0.235577,0.040076,0.174513,1.060415,0.124882,-0.356126,0.048873,-0.104909,-0.165133,0.896708,0.709336,-0.072651,-0.083714,0.897571,-0.501506,0.157519,-0.987425,-0.449789],"b":[-0.067425,0.36131,0.659403,-0.550221,0.587909,0.374895,0.661945,0.223551,0.811089,0.848954,0.319847,0.564733,-1.086042,-0.569121,0.670607,-0.280528,0.918057,-0.926567,-0.101116,-1.040459,-0.309901,0.865123,-0.554819,-0.405749,0.503392,-0.434708,0.701295,0.552453]},{"w":[0.070922,0.085967,0.141822,-0.230599,0.134558,0.0386,0.088722,0.318479,-0.036958,1.040322,0.690411,0.105617,1.083427,-0.849858,-0.191362,0.23861,-0.019432,2.073021,0.095083,1.316161,-0.133117,0.202928,-1.081806,-0.056731,0.774302,0.102555,0.184584,-0.195672,0.231824,0.237896,-0.206899,0.491063,0.470334,0.210996,-0.687631,0.465324,-0.111891,-0.223676,-0.136605,-0.346245,0.539617,0.71865,-0.755048,0.059813,0.307715,-0.517573,-0.128039,0.527783,0.09498,0.576687,0.185263,0.722987,0.687505,1.088085,0.685586,0.497042,-0.387853,0.409267,0.406235,0.792925,-0.324316,-0.106524,0.689334,-0.597235,0.829032,0.241021,0.195641,0.292669,-2.26695,-0.310261,0.357183,-0.009996,0.608663,-1.202035,0.665924,-1.905345,-0.159185,0.220271,0.820655,-0.727518,-0.589942,-0.400425,-0.487412,0.476843,0.143469,0.452845,-0.288982,-0.446701,0.455484,0.318924,-0.680914,0.431863,-0.184236,-0.365745,-0.540232,-0.297164,-0.056919,0.156044,-0.823525,-0.611435,0.175306,-0.72209,0.058424,0.523349,0.012937,0.473314,-0.129728,0.502876,-1.581957,0.597911,0.640413,0.062916,0.35606,0.272315,0.477071,-1.200688,0.206209,0.267608,0.570331,0.348175,0.335204,0.259071,0.04407,0.446497,-1.510605,-0.522723,0.179073,-0.439884,0.610481,-0.354609,0.025617,-1.458968,-0.60595,0.523219,-0.187383,-0.512176,-0.420818,-0.551553,0.026541,-0.266763,0.640761,-0.240519,0.271403,1.373997,0.567122,-0.300875,0.474375,0.499688,0.068263,1.080536,0.573479,-0.49079,0.952723,-0.870358,-0.14505,0.157571,-0.365774,1.713023,0.002705,1.045829,-0.326388,0.422112,-1.011586,-0.041909,0.314913,-0.072862,0.583248,0.069974,-0.367492,0.041421,0.316871,0.136599,0.267523,0.566993,-0.154636,0.320031,-0.133255,-0.543574,-0.414038,0.39616,1.642007,-0.09913,0.212498,0.432736,-0.028982,0.362144,-0.796657,-0.10565,-0.015982,0.292591,-0.048275,0.537493,0.880845,0.724894,0.450326,0.633159,-0.062491,0.015285,-0.109928,-0.136939,-0.17282,-0.015893,0.027345,0.078885,-0.113264,-0.124024,-0.00141,-0.068578,0.082324,-0.037669,0.025065,-0.197668,-0.060568,0.007136,0.104042,0.07182,0.121884,-0.139238,-0.135206,-0.08733,0.060881,-0.128554,-0.143555,-0.216433,-0.034198,0.040326,0.191658,-0.528237,0.309813,0.153346,-0.031476,0.494609,-0.360757,-0.578226,-0.102044,-0.306235,2.009765,0.033615,-0.294299,-0.110076,-0.126913,1.185999,-1.022974,0.965202,0.661642,0.017356,-0.848997,0.705045,0.983043,1.430848,0.354929,0.003697,0.332998,0.36485,-0.191012,-0.250308,0.196987,0.055801,-0.523261,0.038677,0.114081,0.514154,0.36148,0.045276,0.192981,0.507947,-0.714473,0.176929,0.515693,0.165786,0.657869,0.867039,0.651171,0.035652,0.270067,0.345691,-2.118948,0.384392,0.208979,-0.181808,-0.270881,0.102892,0.199538,0.51027,-0.079875,0.240378,0.247193,-0.051951,0.327318,-0.34061,0.201852,0.060515,-1.631517,0.708938,0.575859,-0.281179,0.395865,-2.028569,0.219499,-1.592221,0.291263,0.095575,0.766839,0.132036,-0.259123,-0.41063,0.039847,0.407489,0.186336,0.44251,-0.195104,-0.234265,-0.031934,0.363324,-0.316077,0.054547,0.112793,-0.335019,-1.001462,0.25048,-0.792274,0.758182,0.726346,0.416435,0.291784,-1.753867,0.158421,-0.942605,0.079132,-0.128771,0.446526,0.891163,-0.593042,0.794576,-0.031371,0.049227,-0.092261,0.131052,-1.585967,0.218728,-0.960298,-0.066448,-0.334598,-1.938959,0.333607,0.810934,-1.340144,0.695128,2.932723,0.429734,-3.526701,0.628338,0.419365,1.707569,0.728376,2.228766,1.466106,-0.729814,0.565484,-0.199058,-0.066487,0.569223,-0.406565,-0.954382,0.931901,-0.033827,-0.562581,0.91626,0.327186,-0.997669,0.557676,0.274504,-0.121535,-0.688525,0.410537,-1.063975,-0.940625,1.209173,1.762491,0.00338,-0.652765,-0.230656,0.223113,-0.079089,0.600087,0.297461,0.501048,0.68036,1.612978,-0.797062,0.633792,-0.636449,0.816874,0.347019,0.334802,-0.795841,0.536537,-0.044446,0.120412,0.230099,0.389372,1.407348,1.224723,0.20239,-0.406711,-0.572263,0.673194,-0.095217,0.231257,0.403667,0.780639,0.815054,-2.792322,0.715891,-0.684236,-0.742923,0.089392,-0.895652,0.35877,-0.016558,0.377064,0.003456,-0.341508,-0.088539,0.353249,-0.170281,-0.264623,0.388316,-0.577217,-0.279548,0.160328,-0.939277,-0.043041,0.733728,-0.646987,-0.590014,-0.390981,-0.070421,0.323818,0.940676,0.387757,0.413197,0.366389,0.510106,0.078506,0.09014,0.607297,-0.11206,0.340714,-0.377809,0.420503,0.599179,-0.217211,0.203149,0.645188,-0.091925,0.561184,0.218086,0.424856,0.74305,0.267989,-1.222276,0.668713,0.143729,0.027562,0.817913,-0.164628,-0.544204,-0.784518,0.062896,-0.272095,-0.885604,0.363869,-1.53148,-0.150744,0.343975,0.052521,-0.069196,-0.310815,0.038877,-0.060832,-0.381933,-0.108054,-0.109335,-0.09977,-0.024506,-0.145183,-0.164845,0.129869,-0.027764,-0.23988,-0.379779,0.030573,-0.069317,-0.187616,-0.024157,-0.016662,0.039455,0.002388,-0.118299,-0.018956,-0.163062,-0.155812,-0.324538,0.981044,0.008051,-0.929391,-0.033653,0.372208,-0.972475,-0.215624,-0.52274,0.432352,1.175103,0.936683,0.415719,-1.940137,0.11819,1.153247,0.049555,0.250818,-1.769624,0.66219,2.04775,1.165067,0.312271,0.774087,-0.072884,-4.423716,-0.151399,0.505014,-0.844265,-0.1242,0.19999,0.564305,-0.773481,0.293228,0.620726,0.244469,0.449507,0.056227,-0.528561,-0.098795,0.519975,0.249849,-0.01272,1.437557,-0.15466,0.612721,-1.008483,-0.633518,-0.97941,-0.929235,0.349942,-0.425784,0.342027,1.757139,0.133598,0.30915,0.259655,0.070046,-0.066627,0.471983,-0.040244,0.34815,0.485867,0.561773,0.516701,-0.142402,-0.188576,0.308193,0.136118,1.022484,-0.390463,0.134264,-0.078377,0.319335,0.462284,-0.493857,0.345777,-0.87216,0.400239,-0.518533,0.083273,0.892898,0.590578,0.519066,0.418294,-0.049525,-0.128396,-0.226389,-0.197095,0.00435,-0.144374,-0.125755,-0.190845,0.059615,-0.080653,-0.118433,-0.113558,-0.206804,-0.044499,-0.232966,-0.155838,-0.207456,-0.087,0.050174,0.065722,0.000695,-0.186203,-0.120634,-0.195571,-0.111203,-0.047112,0.054409,0.044098,-0.145409,0.000908,0.581093,1.087248,0.116403,-0.057688,0.884235,0.171533,0.296254,-0.372416,-0.644959,0.178682,0.114973,-0.430566,0.642613,0.078904,0.037675,0.739088,-0.48801,-1.195899,-0.298815,0.398141,0.246689,0.036324,0.543831,-0.25621,0.261088,0.7064,0.076393,-0.002046,0.196064,-0.063466,-0.090528,0.578451,0.031909,-0.050473,-0.033134,-0.891098,-0.102279,0.607842,0.18358,0.036239,1.232436,0.947272,0.093723,0.111044,-0.854353,-1.202779,-0.211728,-0.464833,0.459212,0.156834,0.865039,0.481318,-0.5114,0.534758],"b":[0.187874,0.372733,0.550691,0.36109,0.589769,0.34546,0.299506,-0.020571,0.047288,-0.114656,0.398509,0.159226,-0.235331,-0.314051,0.371495,-0.134958,0.349917,-0.231241,-0.068328,0.608318,0.436289,0.066485,0.4594,0.327511]},{"w":[0.551357,-0.18186,-1.826512,-0.319946,-0.468056,0.437753,0.272783,-0.01473,0.25595,-0.650303,-1.188792,-0.202324,-1.994046,0.685811,0.281611,-0.662427,0.44266,0.102728,-1.797017,0.237661,0.359272,-0.013676,0.153768,0.180946,0.510924,0.473352,-0.398232,0.468412,-0.078273,0.514056,0.08275,0.003707,0.391979,0.218622,-0.322721,-0.877561,-1.232128,-0.392772,0.084041,0.271848,-1.433056,0.038395,0.40482,-0.038549,0.302099,0.091284,-0.314827,-0.798876,-0.642526,0.105829,-0.430952,0.393197,0.448909,-0.581191,0.477146,-0.215369,0.333121,-0.4526,0.257794,0.1129,0.652477,-2.063954,-1.566291,-0.108017,0.236017,-0.145366,0.08596,0.465276,0.148995,-0.010183,0.348677,0.43329,0.207068,0.293571,0.074099,0.416795,-0.337558,-1.012128,-0.030803,-0.012156,-0.078051,0.466214,0.160453,0.156895,-0.712075,1.267302,-0.194512,0.660774,-0.40545,-0.082174,0.555788,-0.308227,-0.340891,-0.015599,-0.593327,-0.119814,-0.599964,-0.387686,0.545445,-0.104323,0.76283,-0.683912,-0.308993,0.023013,-1.21546,-0.11655,0.566016,0.542384,-0.365494,-2.320921,0.777954,0.15179,0.064661,0.036186,-2.227271,0.282171,-0.112873,-0.013932,0.048681,0.177352,-0.166061,-0.249202,0.153173,-0.418199,-0.879687,0.528617,-0.449113,0.095393,-0.015657,0.42391,0.263361,0.493282,0.789747,-0.548685,1.225816,-1.131874,-0.904485,0.033506,0.520556,-1.916269,-1.687442,-0.112422,-1.346516,1.234846,0.364041,-1.748228,0.5999,-2.377789,0.785911,0.172804,-1.416425,0.107565,-0.303055,0.010158,-0.398749,-0.215751,0.594786,-0.668026,0.656385,-0.266315,0.551505,0.091511,-0.087146,-0.749207,0.218312,0.09896,0.033056,-2.3007,-0.753776,0.664703,0.655962,-0.245351,-1.667976,1.002015,0.349736,0.048745,-0.807762,-0.412228,0.808222,-0.320886,-1.366426,1.018463,-1.27126,0.758924,0.260231,-0.140476,-0.292313,-1.253322,-0.339914,-0.022026,1.185195,0.278288],"b":[0.153732,0.066473,0.08915,-0.21387,0.219802,-0.604694,-0.123981,0.011576]}];
+;
+// Educational atlas estimator. Image-dependent masks and signal features plus
+// a small learned spatial prior. This is not an individual cortical parcellation.
+(() => {
+  'use strict';
+  const fail=m=>{throw new VFInputError(m);};
+  function network(){
+    const net=VFWeights.map(l=>({w:new Float32Array(l.w),b:new Float32Array(l.b),out:new Float32Array(l.b.length)}));
+    const input=new Float32Array(5);
+    return (x,y,z,s,t)=>{
+      input[0]=Math.abs(x);input[1]=y;input[2]=z;input[3]=s-1;input[4]=t-1;
+      let a=input;
+      for(let k=0;k<net.length;k++){
+        const {w,b,out}=net[k];
+        for(let j=0,o=0;j<b.length;j++){
+          let n=b[j];
+          for(let i=0;i<a.length;i++)n+=w[o++]*a[i];
+          out[j]=k<2?Math.max(0,n):n;
+        }
+        a=out;
+      }
+      let best=0;
+      for(let k=1;k<8;k++)if(a[k]>a[best])best=k;
+      const side=x<0?1:0; // positive LPS x is the patient's left
+      return best===6?13:best===7?14+side:1+2*best+side;
+    };
+  }
+  function prerequisites(v){
+    if(!v.geometry||!v.spacingKnown)return 'AI needs orientation, position and physical spacing. Open a complete 3D brain MRI.';
+    if(Math.min(v.nx,v.ny,v.nz)<16||Math.min(v.nx*v.sx,v.ny*v.sy,v.nz*v.sz)<85||Math.max(v.sx,v.sy,v.sz)>7)
+      return 'This scan may be partial or too sparse. Use a full adult brain volume.';
+    if(/DWI|ADC|SWI/.test(v.source))return 'Select a structural brain MRI for automatic regions.';
+    if(v.displayInverted)return 'AI does not support inverted grayscale.';
+    return '';
+  }
+  function lite(v,g,data,progress){
+    const {nx,ny,nz,sx,sy,sz}=g, plane=nx*ny;
+    let mask=segmentMRI({...g,data});
+    // A bright rim may bridge to the face in low-contrast T1 scans. Retry once
+    // only for an unusually large candidate, then apply the same shape checks.
+    if(mask.brain.reduce((n,x)=>n+x,0)*sx*sy*sz>1900000){
+      progress('Checking for tissue outside the brain');
+      const r=segmentMRI({...g,data},{brainThreshold:Math.min(255,mask.settings.brainThreshold*1.65)});
+      if(r.brain.some(Boolean))mask=r;
+    }
+    const {brain,head,warnings}=mask;
+    const dir=v.dirs.map((r,i)=>r.map(q=>q*[sx,sy,sz][i]));
+    const [dx,dy,dz]=dir,mean=[0,0,0],sd=[0,0,0],hist=new Uint32Array(256);
+    let n=0;
+    for(let z=0,i=0;z<nz;z++)for(let y=0;y<ny;y++)for(let x=0;x<nx;x++,i++)if(brain[i]){
+      n++;hist[data[i]]++;
+      for(let j=0;j<3;j++){
+        const q=dx[j]*x+dy[j]*y+dz[j]*z;
+        mean[j]+=q;sd[j]+=q*q;
+      }
+    }
+    for(let j=0;j<3;j++){mean[j]/=n;sd[j]=Math.sqrt(sd[j]/n-mean[j]**2);}
+    const vol=n*sx*sy*sz;
+    if(!(vol>=650000&&vol<=2050000&&sd[0]>22&&sd[0]<42&&sd[1]>29&&sd[1]<51&&sd[2]>21&&sd[2]<38)){
+      return {reason:'The brain mask failed the coverage check. Try SynthSeg or import a registered label map.'};
+    }
+    let mid=0,total=0;
+    while(mid<255&&(total+=hist[mid])<n/2)mid++;
+    if(!mid)return {reason:'Insufficient intensity contrast for the portable model.'};
+    const predict=network(), lab=new Uint8Array(data.length);
+    const steps=[Math.max(1,Math.round(2/sx)),Math.max(1,Math.round(2/sy)),Math.max(1,Math.round(2/sz))];
+    const [rx,ry,rz]=steps, oy=ry*nx,oz=rz*plane;
+    for(let z=0,i=0;z<nz;z++){
+      if(z%12===0)progress('Estimating major regions locally · '+Math.floor(100*z/nz)+'%');
+      for(let y=0;y<ny;y++)for(let x=0;x<nx;x++,i++){
+        if(!head[i])continue;
+        const a=(dx[0]*x+dy[0]*y+dz[0]*z-mean[0])/sd[0];
+        const b=(dx[1]*x+dy[1]*y+dz[1]*z-mean[1])/sd[1];
+        const c=(dx[2]*x+dy[2]*y+dz[2]*z-mean[2])/sd[2];
+        if(!brain[i]&&(Math.abs(a)>.95||Math.abs(b) >1.3||Math.abs(c)>1.1))continue;
+        const signal=Math.min(1.6,data[i]/mid);
+        let local=signal;
+        if(x>=rx&&x+rx<nx&&y>=ry&&y+ry<ny&&z>=rz&&z+rz<nz){
+          local=Math.min(1.6,(data[i-rx]+data[i+rx]+data[i-oy]+data[i+oy]+data[i-oz]+data[i+oz]+2*data[i])/(8*mid));
+        }
+        const q=predict(a,b,c,signal,local);
+        if(q>=14){if(signal<.64&&local<.77)lab[i]=q;}
+        else if(brain[i])lab[i]=q;
+      }
+    }
+    // Remove isolated islands, including small dark foci in the fluid estimates.
+    const queue=new Int32Array(lab.length);
+    const seen=new Uint8Array(lab.length),counts=new Uint32Array(16);
+    for(let start=0;start<lab.length;start++){
+      const id=lab[start];
+      if(!id||seen[start])continue;
+      queue[0]=start;seen[start]=1;
+      let len=1;
+      function visit(i){if(lab[i]===id&&!seen[i]){seen[i]=1;queue[len++]=i;}}
+      for(let k=0;k<len;k++){
+        const i=queue[k],x=i%nx,j=i%plane;
+        if(x)visit(i-1);if(x+1<nx)visit(i+1);
+        if(j>=nx)visit(i-nx);if(j+nx<plane)visit(i+nx);
+        if(i>=plane)visit(i-plane);if(i+plane<lab.length)visit(i+plane);
+      }
+      if(len*sx*sy*sz<(id>=14?180:55)){for(let k=0;k<len;k++)lab[queue[k]]=0;}
+      else counts[id]+=len;
+    }
+    if(counts.slice(1,9).some(q=>q<.008*n))return {reason:'Incomplete lobe coverage. Review scan orientation or choose another volume.'};
+    const expanded=new Uint8Array(v.data.length);
+    const ix=Int32Array.from({length:v.nx},(_,k)=>Math.floor((k+.5)*nx/v.nx));
+    for(let z=0,i=0;z<v.nz;z++)for(let y=0;y<v.ny;y++){
+      const base=nx*(Math.floor((y+.5)*ny/v.ny)+ny*Math.floor((z+.5)*nz/v.nz));
+      for(let x=0;x<v.nx;x++,i++)expanded[i]=lab[base+ix[x]];
+    }
+    return {labels:expanded,warnings};
+  }
+  async function synth(v,connection,progress){
+    const {token,endpoint}=connection||{};
+    if(!token||!/^http:\/\/127\.0\.0\.1:\d+\/segment$/.test(endpoint))fail('Launch the desktop edition for SynthSeg.');
+    const dims=[v.nx,v.ny,v.nz],sp=[v.sx,v.sy,v.sz];
+    const matrix=sp.map((_,i)=>sp.map((s,j)=>v.dirs[j][i]*s));
+    progress('Running SynthSeg on this computer · This can take several minutes');
+    let res;
+    try{
+      res=await fetch(endpoint,{method:'POST',mode:'same-origin',referrerPolicy:'same-origin',credentials:'omit',redirect:'error',cache:'no-store',
+        headers:{'Content-Type':'application/octet-stream','X-VoxelFold':token,'X-Grid':JSON.stringify({dims,matrix})},body:v.data});
+    }catch{fail('Local inference is unavailable. Restart the desktop launcher or select Portable AI.');}
+    if(res.status===409)fail('SynthSeg is finishing another scan. Wait for it to finish, then retry.');
+    if(!res.ok)fail('SynthSeg stopped. Check local memory, weights and scan coverage, or select Portable AI.');
+    const labels=new Uint8Array(await res.arrayBuffer()),seen=new Set(labels);
+    if(labels.length!==v.data.length||[...seen].some(k=>k&&!anatomy.synth[k])||!seen.has(3)||!seen.has(42))
+      fail('SynthSeg returned an incomplete or invalid label grid. No regions were applied.');
+    return labels;
+  }
+  Object.assign(globalThis,{vfPrerequisites:prerequisites,vfLite:lite,vfSynth:synth});
+})();
+;
+(() => {
+  'use strict';
+  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+  function displayRange(data){
+    let min=Infinity,max=-Infinity;
+    for(let i=0;i<data.length;i++){
+      const x=data[i];
+      if(!Number.isFinite(x))throw new (globalThis.VFInputError || Error)('Non-finite intensity.');
+      if(x<min)min=x;
+      if(x>max)max=x;
+    }
+    if(min===max)return [min,max];
+    const h=new Uint32Array(4096), scale=4095/(max-min);
+    for(let i=0;i<data.length;i++)h[Math.round((data[i]-min)*scale)]++;
+    let a=0,b=4095,low=data.length*.001,high=data.length*.0005;
+    while(a<b && low>h[a])low-=h[a++];
+    while(b>a && high>h[b])high-=h[b--];
+    return a===b?[min,max]:[min+a/scale,min+b/scale];
+  }
+  function grid(v,detail){
+    const dims=[v.nx,v.ny,v.nz], sp=[v.sx,v.sy,v.sz];
+    if(!dims.every(x=>Number.isInteger(x)&&x>0&&x<=4096)||
+       !sp.every(x=>Number.isFinite(x)&&x>0&&x<=500)||
+       Math.max(...sp.map((x,i)=>x*dims[i]))>5000)
+      throw new (globalThis.VFInputError || Error)('Unsupported dimensions or physical spacing.');
+    const cap=[136,200,264][detail]||200;
+    const target=Math.max(...sp.map((x,i)=>x*dims[i]))/cap;
+    const n=dims.map((x,i)=>Math.min(x,cap,Math.max(3,Math.round(x*sp[i]/target))));
+    const [nx,ny,nz]=n, [sx,sy,sz]=sp.map((x,i)=>x*dims[i]/n[i]);
+    return {nx,ny,nz,sx,sy,sz};
+  }
+  function sample(v,g){
+    const {nx,ny,nz}=g, dims=[v.nx,v.ny,v.nz], n=[nx,ny,nz];
+    const [mx,my,mz]=dims.map((size,i)=>Array.from({length:n[i]},(_,k)=>{
+      const r=(k+.5)*size/n[i]-.5;
+      return [Math.floor(r),Math.min(size-1,Math.ceil(r)),r-Math.floor(r),Math.round(r)];
+    }));
+    const result=new Uint8Array(nx*ny*nz), labels=v.labels?new Uint16Array(result.length):null;
+    const raw=v.data, row=v.nx, slice=row*v.ny;
+    const [lo,hi]=v.range, scale=255/(hi-lo);
+    for(let z=0,j=0;z<nz;z++){
+      const [za,zb,tz,zn]=mz[z];
+      for(let y=0;y<ny;y++){
+        const [ya,yb,ty,yn]=my[y],base=zn*slice+yn*row;
+        const a=za*slice+ya*row,b=za*slice+yb*row,c=zb*slice+ya*row,d=zb*slice+yb*row;
+        for(let x=0;x<nx;x++,j++){
+          const rel=mx[x], i=rel[0], k=rel[1], f=rel[2],h=1-f;
+          const u=(raw[a+i]*h+raw[a+k]*f)*(1-ty)+(raw[b+i]*h+raw[b+k]*f)*ty;
+          const w=(raw[c+i]*h+raw[c+k]*f)*(1-ty)+(raw[d+i]*h+raw[d+k]*f)*ty;
+          result[j]=clamp(Math.round(((u*(1-tz)+w*tz)-lo)*scale),0,255);
+          if(labels)labels[j]=v.labels[base+rel[3]];
+        }
+      }
+    }
+    return {data:result,labels};
+  }
+  function surface(mask,g,dirs){
+    const mesh=makeMesh(mask,g);
+    const {positions:p,normals:n,indices:t}=mesh;
+    const [a,b,c]=dirs, det=a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]);
+    if(!Number.isFinite(det)||Math.abs(Math.abs(det)-1)>.01)
+      throw new (globalThis.VFInputError || Error)('Invalid spatial axes.');
+    if(det<0)for(let j=0;j<t.length;j+=3){
+      const tmp=t[j+1];t[j+1]=t[j+2];t[j+2]=tmp;
+    }
+    const ao=mesh.ao=new Uint8Array(p.length/3);
+    // Local solid fraction sampled just beyond the surface darkens creases.
+    const {nx,ny,nz,sx,sy,sz}=g;
+    const step=Math.max(2.1,1.3*Math.min(sx,sy,sz));
+    for(let j=0;j<p.length;j+=3){
+      let occ=0;
+      const x=(p[j]+n[j]*step*.7)/sx+(nx-1)/2;
+      const y=(p[j+1]+n[j+1]*step*.7)/sy+(ny-1)/2;
+      const z=(p[j+2]+n[j+2]*step*.7)/sz+(nz-1)/2;
+      for(let k=-1;k<=1;k++){
+        const iz=Math.round(z+k*step/sz);if(iz<0||iz>=nz)continue;
+        for(let h=-1;h<=1;h++){
+          const iy=Math.round(y+h*step/sy);if(iy<0||iy>=ny)continue;
+          const base=nx*(iy+ny*iz);
+          for(let m=-1;m<=1;m++){
+            const ix=Math.round(x+m*step/sx);if(ix>=0&&ix<nx)occ+=mask[base+ix];
+          }
+        }
+      }
+      ao[j/3]=clamp(255-10*(occ-6),109,255);
+      for(const vec of [p,n]){
+        const u=vec[j],v=vec[j+1],w=vec[j+2];
+        for(let h=0;h<3;h++)vec[j+h]=a[h]*u+b[h]*v+c[h]*w;
+      }
+      const r=Math.hypot(n[j],n[j+1],n[j+2])||1;
+      n[j]/=r;n[j+1]/=r;n[j+2]/=r;
+    }
+    return mesh;
+  }
+  function estimateRegions(v,progress){
+    v.range=displayRange(v.data);
+    if(v.range[0]===v.range[1])return {reason:'Constant image intensity.'};
+    const g=grid(v,1);
+    return vfLite(v,g,sample(v,g).data,progress);
+  }
+  function reconstruct(v,opts={},progress=()=>{}){
+    if(!v.geometry)v.dirs=[[1,0,0],[0,1,0],[0,0,1]];
+    const settings={detail:1,kind:'head',...opts};
+    const g=grid(v,settings.detail), warnings=[...v.warnings], parts=[];
+    v.range=displayRange(v.data);
+    const view={volume:v,g,warnings,parts,settings,mask:null};
+    if(v.range[0]===v.range[1]){
+      const width=Math.max(1,Math.abs(v.range[0])*.1);
+      v.range=[v.range[0]-width,v.range[0]+width];
+      warnings.push('Constant intensity.');
+      if(!v.labels)return view;
+    }
+    if(Math.min(v.nx,v.ny,v.nz)<3){
+      warnings.push('Fewer than three samples on one axis. Slice view only.');
+      return view;
+    }
+    const {data,labels}=sample(v,g);
+    let count=0;
+    function add(mask,id,kind,box=g,offset=null){
+      if(!mask.some(Boolean))return;
+      const mesh=surface(mask,box,v.dirs);
+      if(offset){
+        const p=mesh.positions;
+        for(let k=0;k<3;k++){
+          const delta=v.dirs[0][k]*offset[0]+v.dirs[1][k]*offset[1]+v.dirs[2][k]*offset[2];
+          for(let j=k;j<p.length;j+=3)p[j]+=delta;
+        }
+      }
+      count+=mesh.indices.length/3;
+      if(count>3000000) throw new (globalThis.VFInputError || Error)('Too many triangles. Reduce mesh detail or the number of labels.');
+      parts.push({id,kind,mesh});
+    }
+    if(labels){
+      const ids=new Set();
+      for(let i=0;i<v.labels.length;i++)if(v.labels[i]){
+        ids.add(v.labels[i]);
+        if(ids.size>128)throw new (globalThis.VFInputError || Error)('At most 128 non-zero region IDs are supported.');
+      }
+      const active=new Map();
+      for(let z=0,i=0;z<g.nz;z++)for(let y=0;y<g.ny;y++)for(let x=0;x<g.nx;x++,i++){
+        const id=labels[i]; if(!id)continue;
+        if(!active.has(id))active.set(id,[x,y,z,x,y,z]);
+        const b=active.get(id);
+        b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.min(b[2],z);
+        b[3]=Math.max(b[3],x);b[4]=Math.max(b[4],y);b[5]=Math.max(b[5],z);
+      }
+      if(active.size!==ids.size)warnings.push('Some small labels were lost during resampling. Increase detail.');
+      let visited=0;
+      for(const id of [...active.keys()].sort((a,b)=>a-b)){
+        progress('Building region '+(parts.length+1)+' / '+active.size);
+        const [x0,y0,z0,x1,y1,z1]=active.get(id);
+        const nx=x1-x0+1,ny=y1-y0+1,nz=z1-z0+1;
+        visited+=nx*ny*nz;
+        if(visited>660000000)throw new (globalThis.VFInputError || Error)('Too many regions at this resolution. Use lower detail.');
+        const mask=new Uint8Array(nx*ny*nz);
+        for(let z=z0,j=0;z<=z1;z++)for(let y=y0;y<=y1;y++)
+          for(let i=x0+g.nx*(y+z*g.ny),end=i+x1-x0;i<=end;i++)mask[j++]=+(labels[i]===id);
+        const offset=[(x0+x1+1-g.nx)*g.sx/2,(y0+y1+1-g.ny)*g.sy/2,(z0+z1+1-g.nz)*g.sz/2];
+        add(mask,id,v.demo?'demo':v.ai||'region',{...g,nx,ny,nz},offset);
+      }
+    }else if(settings.kind==='signal'){
+      const threshold=settings.signal||105, mask=new Uint8Array(data.length);
+      for(let j=0;j<mask.length;j++)mask[j]=+(data[j]>=threshold);
+      settings.signal=threshold; view.mask=mask;
+      add(mask,1,'signal');
+    }else{
+      progress('Estimating outer and inner surfaces');
+      const r=segmentMRI({...g,data},settings);
+      warnings.push(...r.warnings);
+      Object.assign(settings,r.settings);
+      view.mask=r.head;
+      add(r.head,1,'outer');add(r.brain,2,'inner');
+      for(let j=0;j<r.head.length;j++)if(r.brain[j])r.head[j]=2;
+    }
+    if(!parts.length) warnings.push('No surface. Try intensity mode or adjust the thresholds.');
+    return view;
+  }
+  Object.assign(globalThis,{reconstruct,displayRange,estimateRegions});
+})();
+;
+/* One job per worker. No persisted study, filenames or unfiltered exceptions. */
+self.onmessage=async ({data:job})=>{
+  const progress=message=>self.postMessage({message});
+  try{
+    let v=job.volume;
+    if(job.demo){v=makeDemo();v.demo=true;v.source='DEMO';}
+    else if(job.simulate){
+      v=makeDemo();v.labels=null;v.simulated=true;v.source='Synthetic MRI';
+    }
+    else if(job.files){
+      v=await readStudy(job.files,job.choice,progress);
+      if(v.choices){self.postMessage(v);return;}
+    }
+    const options={kind:'head',...job.options};
+    const notes=[];
+    if(job.map||job.remove||(v.ai&&v.ai!==options.kind)){
+      v.labels=null;delete v.ai;delete v.aiWarnings;
+    }
+    if(job.map)v.labels=await readMap(job.map,v);
+    if(!v.labels&&!v.demo&&['lite','synth'].includes(options.kind)){
+      let reason=vfPrerequisites(v);
+      if(!reason&&options.kind==='lite'&&/T2|PD/.test(v.source))
+        reason='Portable AI expects a T1 or dark-fluid FLAIR scan. Use the desktop edition for this contrast.';
+      if(!reason&&options.kind==='synth'){
+        v.labels=await vfSynth(v,job.connection,progress);
+        v.ai='synth';
+      }else if(!reason){
+        progress('Finding the brain mask');
+        const a=estimateRegions(v,progress);
+        reason=a.reason;
+        if(a.labels){
+          v.labels=a.labels;v.ai='lite';v.aiWarnings=a.warnings||[];
+        }
+      }
+      if(reason){
+        notes.push('AI skipped. '+reason+' Showing unlabelled estimates or slices only.');
+        options.kind='head';
+      }
+    }
+    progress('Preparing the 3D grid');
+    let result;
+    try{result=reconstruct(v,options,progress);}
+    catch(err){
+      if(!v.ai||options.detail===0||!(err instanceof VFInputError)||!/complex|triangles/.test(err.message))throw err;
+      progress('Reducing surface complexity');
+      result=reconstruct(v,{...options,detail:0},progress);
+      notes.push('Mesh detail was reduced. The underlying label grid is unchanged.');
+    }
+    result.warnings.unshift(...notes,...(v.aiWarnings||[]));
+    const buffers=[v.data.buffer];
+    if(v.labels)buffers.push(v.labels.buffer);
+    if(result.mask)buffers.push(result.mask.buffer);
+    for(const {mesh} of result.parts)for(const a of Object.values(mesh))buffers.push(a.buffer);
+    self.postMessage({result},buffers);
+  }catch(e){
+    self.postMessage({error:e instanceof globalThis.VFInputError?e.message:'Could not process the study. Check format, geometry and available memory.'});
+  }
+};</script>
+<script>// Binary surface nets on voxel centres. Everything in this file runs offline.
+(() => {
+  'use strict';
+  // Bit 0..7 of a case is the corner at (bitIndex & 1, bitIndex >> 1 & 1, bitIndex >> 2).
+  const center = new Float32Array(256 * 3), crossing = new Uint8Array(256);
+  for (let m = 1; m < 255; ++m) {
+    let n = 0;
+    for (let start = 0; start < 8; ++start) {
+      for (let d = 1; d <= 4; d *= 2) {
+        if (start & d || !(((m >> start) ^ (m >> (start + d))) & 1)) continue;
+        for (let k = 0; k < 3; ++k) center[3*m+k] += d === 1<<k ? 0.5 : (start>>k)&1;
+        ++n;
+        if (start === 0) crossing[m] |= d;
+      }
+    }
+    for (let k = 0; k < 3; ++k) center[3*m+k] /= n;
+  }
+
+  function makeMesh(mask, v) {
+    const {nx, ny, nz, sx, sy, sz} = v;
+    if (![nx,ny,nz].every(n=>Number.isSafeInteger(n)&&n>0) ||
+        ![sx,sy,sz].every(s=>Number.isFinite(s)&&s>0) ||
+        mask.length !== nx*ny*nz || (nx+2)*(ny+2)*(nz+2)>180000000)
+      throw new (globalThis.VFInputError || Error)('Invalid model dimensions or spacing.');
+    // A 1-voxel zero halo closes contours touching the array edges.
+    const w=nx+2, wh=w*(ny+2), a=new Uint8Array(wh*(nz+2));
+    for (let z=0,i=0; z<nz; ++z) for (let y=0; y<ny; ++y) {
+      let q=(z+1)*wh+(y+1)*w+1;
+      for (let x=0; x<nx; ++x) a[q++] = mask[i++] ? 1 : 0;
+    }
+    // In forward order each source voxel can be overwritten with its cube's case.
+    let nv = 0, nq = 0;
+    for (let z=0; z<=nz; ++z) for (let y=0; y<=ny; ++y) {
+      let q=z*wh+y*w;
+      for (let x=0; x<=nx; ++x,++q) {
+        const m=a[q] | a[q+1]<<1 | a[q+w]<<2 | a[q+w+1]<<3 |
+                a[q+wh]<<4 | a[q+wh+1]<<5 | a[q+wh+w]<<6 | a[q+wh+w+1]<<7;
+        a[q]=m;
+        if (m===0 || m===255) continue;
+        ++nv;
+        const e=crossing[m];
+        nq += (e&1)+((e>>1)&1)+(e>>2);
+      }
+    }
+    if (nv>780000 || nq>1050000) throw new (globalThis.VFInputError || Error)('Surface too complex. Increase threshold or reduce 3D resolution.');
+    const positions = new Float32Array(nv*3), normals = new Float32Array(nv*3);
+    if (!nv) return {positions, normals, indices:new Uint32Array(0)};
+    const quad=new Uint32Array(nq*4), row=nx+1, plane=row*(ny+1), last=new Uint32Array(plane*2);
+    let iv=0, iq=0;
+    for (let z=0; z<=nz; ++z) {
+      const zback = z%2 ? plane : -plane;
+      for (let y=0; y<=ny; ++y) {
+        let q=z*wh+y*w, l=(z%2)*plane+y*row;
+        for (let x=0; x<=nx; ++x, ++q, ++l) {
+          const m=a[q];
+          if (m===0 || m===255) continue;
+          const id=iv++;
+          last[l]=id;
+          positions[3*id]   = (x+center[3*m]  -(nx+1)*0.5)*sx;
+          positions[3*id+1] = (y+center[3*m+1]-(ny+1)*0.5)*sy;
+          positions[3*id+2] = (z+center[3*m+2]-(nz+1)*0.5)*sz;
+          // Each sign-changing edge emits exactly one quad facing away from the solid.
+          for (let d=1; d<=4; d*=2) {
+            if (!(crossing[m]&d)) continue;
+            const u=d===1?row:d===2?zback:1, t=d===1?zback:d===2?1:row;
+            quad[iq++]=id;
+            quad[iq++]=last[l-((m&1)?u:t)];
+            quad[iq++]=last[l-u-t];
+            quad[iq++]=last[l-((m&1)?t:u)];
+          }
+        }
+      }
+    }
+    // Taubin smoothing using quad neighbours to avoid diagonal-dependent bias.
+    const deg=new Uint8Array(nv);
+    for (let j=0; j<quad.length; ++j) deg[quad[j]]+=2;
+    const p=positions, sum=normals;
+    for (const factor of [0.45,-0.47,0.45,-0.47,0.45,-0.47]) {
+      sum.fill(0);
+      for (let j=0; j<quad.length; j+=4) {
+        const a=3*quad[j], b=3*quad[j+1], c=3*quad[j+2], d=3*quad[j+3];
+        for (let k=0; k<3; ++k) {
+          const bd=p[b+k]+p[d+k], ac=p[a+k]+p[c+k];
+          sum[a+k]+=bd; sum[b+k]+=ac; sum[c+k]+=bd; sum[d+k]+=ac;
+        }
+      }
+      for (let j=0; j<nv; ++j) for (let k=3*j; k<3*j+3; ++k)
+        p[k]+=factor*(sum[k]/deg[j]-p[k]);
+    }
+    const indices=new Uint32Array(nq*6);
+    function dist(i,j) {
+      const x=p[3*i]-p[3*j], y=p[3*i+1]-p[3*j+1], z=p[3*i+2]-p[3*j+2];
+      return x*x+y*y+z*z;
+    }
+    for (let i=0,j=0; i<quad.length; i+=4) {
+      let a=quad[i],b=quad[i+1],c=quad[i+2],d=quad[i+3];
+      if (dist(a,c)>dist(b,d)) {const t=a; a=b; b=c; c=d; d=t;}
+      indices[j++]=a; indices[j++]=b; indices[j++]=c;
+      indices[j++]=a; indices[j++]=c; indices[j++]=d;
+    }
+    normals.fill(0);
+    for (let j=0; j<indices.length; j+=3) {
+      const a=3*indices[j], b=3*indices[j+1], c=3*indices[j+2];
+      const ax=p[b]-p[a],ay=p[b+1]-p[a+1],az=p[b+2]-p[a+2];
+      const bx=p[c]-p[a],by=p[c+1]-p[a+1],bz=p[c+2]-p[a+2];
+      const x=ay*bz-az*by, y=az*bx-ax*bz, z=ax*by-ay*bx;
+      for (let k=j; k<j+3; ++k) {
+        const h=3*indices[k];
+        normals[h]+=x; normals[h+1]+=y; normals[h+2]+=z;
+      }
+    }
+    for (let j=0; j<normals.length; j+=3) {
+      const x=normals[j], y=normals[j+1], z=normals[j+2], n=Math.sqrt(x*x+y*y+z*z);
+      if (n>1e-15) {normals[j]=x/n; normals[j+1]=y/n; normals[j+2]=z/n;}
+      else normals[j+2]=1;
+    }
+    return {positions,normals,indices};
+  }
+
+  function writeGLB(layers) {
+    const gltf={
+      asset:{version:'2.0',generator:'MRI surface nets'},
+      scene:0, scenes:[{nodes:[]}], nodes:[], meshes:[], materials:[],
+      buffers:[{byteLength:0}], bufferViews:[], accessors:[]
+    };
+    const streams=[];
+    function accessor(data, type, extra={}) {
+      const i=streams.length, index=type==='SCALAR';
+      const view={buffer:0,byteOffset:gltf.buffers[0].byteLength,byteLength:data.byteLength,
+                  target:index?34963:34962};
+      gltf.bufferViews.push(view);
+      gltf.buffers[0].byteLength+=data.byteLength;
+      const a={bufferView:i,componentType:index?5125:5126,count:index?data.length:data.length/3,type,...extra};
+      gltf.accessors.push(a);
+      streams.push(new Uint8Array(data.buffer,data.byteOffset,data.byteLength));
+      return i;
+    }
+    function unit(x) {
+      if (!Number.isFinite(x)) throw new (globalThis.VFInputError || Error)('Invalid color or opacity.');
+      return Math.max(0,Math.min(1,x));
+    }
+    function linear(x) {x=unit(x);return x<=0.04045?x/12.92:Math.pow((x+0.055)/1.055,2.4);}
+    for (const {mesh,name,color=[1,1,1],opacity=1} of layers) {
+      if (!mesh || !mesh.indices.length) continue;
+      const {positions,normals,indices,colors}=mesh, i=gltf.meshes.length;
+      if (!positions.length || positions.length%3 || normals.length!==positions.length ||
+          indices.length%3 || (colors && colors.length!==positions.length))
+        throw new (globalThis.VFInputError || Error)('Incomplete mesh.');
+      const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+      const p=new Float32Array(positions.length),n=new Float32Array(positions.length);
+      // LPS mm -> glTF metres. +Y superior, +Z anterior. Determinant +1.
+      for (let j=0; j<p.length; j+=3) {
+        p[j]=positions[j]/1000; p[j+1]=positions[j+2]/1000; p[j+2]=-positions[j+1]/1000;
+        n[j]=normals[j]; n[j+1]=normals[j+2]; n[j+2]=-normals[j+1];
+        for (let k=0; k<3; ++k) {
+          const a=p[j+k];
+          if (!Number.isFinite(a)||!Number.isFinite(n[j+k])) throw new (globalThis.VFInputError || Error)('Invalid mesh coordinates.');
+          min[k]=Math.min(min[k],a); max[k]=Math.max(max[k],a);
+        }
+      }
+      const attrs={POSITION:accessor(p,'VEC3',{min,max}),NORMAL:accessor(n,'VEC3')};
+      const rgb=colors?[1,1,1]:[linear(color[0]),linear(color[1]),linear(color[2])];
+      if (colors) attrs.COLOR_0=accessor(Float32Array.from(colors,linear),'VEC3');
+      for (let j=0; j<indices.length; ++j) if (indices[j]>=p.length/3) throw new (globalThis.VFInputError || Error)('Triangle indices out of range.');
+      const mat={name,pbrMetallicRoughness:{baseColorFactor:[...rgb,unit(opacity)],metallicFactor:0,roughnessFactor:0.72},
+                 alphaMode:opacity<1?'BLEND':'OPAQUE',doubleSided:false};
+      gltf.materials.push(mat);
+      const primitive={attributes:attrs,indices:accessor(indices instanceof Uint32Array ? indices : new Uint32Array(indices),'SCALAR'),material:i,mode:4};
+      gltf.meshes.push({name,primitives:[primitive]});
+      gltf.nodes.push({name,mesh:i});
+      gltf.scenes[0].nodes.push(i);
+    }
+    if (!streams.length) throw new (globalThis.VFInputError || Error)('No surfaces to export.');
+    const json=new TextEncoder().encode(JSON.stringify(gltf)), jslen=(json.length+3)&~3;
+    const out=new Uint8Array(28+jslen+gltf.buffers[0].byteLength), dv=new DataView(out.buffer);
+    function u32(off,val){dv.setUint32(off,val,true);}
+    u32(0,0x46546c67);u32(4,2);u32(8,out.length);u32(12,jslen);u32(16,0x4e4f534a);
+    out.fill(32,20,20+jslen);out.set(json,20);
+    u32(20+jslen,gltf.buffers[0].byteLength);u32(24+jslen,0x004e4942);
+    let offset=28+jslen;
+    for (const s of streams) {out.set(s,offset);offset+=s.length;}
+    return out;
+  }
+  globalThis.makeMesh=makeMesh;
+  globalThis.writeGLB=writeGLB;
+})();
+;
+// Orthographic CPU fallback. Output is straight-alpha, ready for ImageData.
+(() => {
+  'use strict';
+  let xyz=new Float32Array(0), clip=new Float32Array(0);
+  let depth=new Float32Array(0), face=new Uint32Array(0), uBuf=new Float32Array(0), vBuf=new Float32Array(0);
+  const lightLength=Math.hypot(-.42,.58,.7), lx=-.42/lightLength, ly=.58/lightLength, lz=.7/lightLength;
+  const halfLength=Math.hypot(lx,ly,1+lz), hx=lx/halfLength, hy=ly/halfLength, hz=(1+lz)/halfLength;
+
+  function cpuRender(layers,view,w,h) {
+    const count=w*h;
+    if(!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||count>16777216)
+      throw new (globalThis.VFInputError || Error)('Reduce the viewport size.');
+    const rgba=new Uint8ClampedArray(4*count);
+    if(depth.length<count) {
+      depth=new Float32Array(count); face=new Uint32Array(count);
+      uBuf=new Float32Array(count); vBuf=new Float32Array(count);
+    }
+    depth.fill(-Infinity,0,count);
+    const {right,up,eye,center,scale,cut=[0,0,0,1]}=view;
+    const [rx,ry,rz]=right,[ux,uy,uz]=up,[ex,ey,ez]=eye,[cx,cy,cz]=center,[qx,qy,qz,qd]=cut;
+    const cutting=qx!==0||qy!==0||qz!==0;
+    if(!cutting && qd<0) return rgba;
+    const ox=(w-1)*.5,oy=(h-1)*.5;
+    for (let layer=0;layer<layers.length;layer++) {
+      const {mesh,color,opacity=1}=layers[layer];
+      if(!mesh||opacity<=0||!mesh.indices.length) continue;
+      const {positions:p,normals:n,indices:t,ao}=mesh;
+      const nv=p.length/3, alphaBase=Math.min(1,opacity), glaze=alphaBase<.35;
+      const cr=color[0],cg=color[1],cb=color[2];
+      if(xyz.length<p.length) xyz=new Float32Array(p.length);
+      if(cutting&&clip.length<nv) clip=new Float32Array(nv);
+      face.fill(0,0,count);
+      for(let j=0;j<p.length;j+=3) {
+        const x=p[j]-cx,y=p[j+1]-cy,z=p[j+2]-cz;
+        xyz[j]=ox+scale*(rx*x+ry*y+rz*z);
+        xyz[j+1]=oy-scale*(ux*x+uy*y+uz*z);
+        xyz[j+2]=ex*x+ey*y+ez*z;
+        if(cutting) clip[j/3]=qx*p[j]+qy*p[j+1]+qz*p[j+2]-qd;
+      }
+      // Rasterise both windings. Keep just the closest triangle per layer and store
+      // barycentrics for deferred shading. Before an outer layer, depth already
+      // contains the nearest surviving inner surface.
+      for(let it=0;it<t.length;it+=3) {
+        const ia=t[it],ib=t[it+1],ic=t[it+2];
+        let ca=0,db=0,dc=0,mixed=false;
+        if(cutting) {
+          ca=clip[ia];
+          const b=clip[ib],c=clip[ic];
+          if(ca>0&&b>0&&c>0)continue;
+          mixed=ca>0||b>0||c>0; db=b-ca; dc=c-ca;
+        }
+        const a=3*ia,b=3*ib,c=3*ic;
+        const ax=xyz[a],ay=xyz[a+1],bx=xyz[b],by=xyz[b+1],cx=xyz[c],cy=xyz[c+1];
+        const left=Math.max(0,Math.ceil(Math.min(ax,bx,cx))),right=Math.min(w-1,Math.floor(Math.max(ax,bx,cx)));
+        if(left>right) continue;
+        const top=Math.max(0,Math.ceil(Math.min(ay,by,cy))),bottom=Math.min(h-1,Math.floor(Math.max(ay,by,cy)));
+        if(top>bottom) continue;
+        const dx1=bx-ax,dx2=cx-ax,dy1=by-ay,dy2=cy-ay;
+        const det=dx1*dy2-dx2*dy1;
+        if(Math.abs(det)<1e-10)continue;
+        const inv=1/det,du=dy2*inv,dv=-dy1*inv;
+        const z0=xyz[a+2],dz1=xyz[b+2]-z0,dz2=xyz[c+2]-z0;
+        const du0=(left-ax)*dy2,dv0=-(left-ax)*dy1;
+        for(let y=top;y<=bottom;y++) {
+          let u=(du0-(y-ay)*dx2)*inv,v=(dv0+(y-ay)*dx1)*inv;
+          for(let x=left,s=y*w+left;x<=right;x++,s++,u+=du,v+=dv) {
+            if(u< -1e-7 || v< -1e-7 || u+v>1.0000001)continue;
+            const z=z0+u*dz1+v*dz2;
+            if(z<depth[s]||(mixed&&ca+u*db+v*dc>1e-7))continue;
+            depth[s]=z; face[s]=it+1; uBuf[s]=u; vBuf[s]=v;
+          }
+        }
+      }
+      for(let s=0;s<count;s++) {
+        const it=face[s]-1;
+        if(it<0)continue;
+        const u=uBuf[s],v=vBuf[s],r=1-u-v,ia=t[it],ib=t[it+1],ic=t[it+2],a=3*ia,b=3*ib,c=3*ic;
+        const x=r*n[a]+u*n[b]+v*n[c],y=r*n[a+1]+u*n[b+1]+v*n[c+1],z=r*n[a+2]+u*n[b+2]+v*n[c+2];
+        const facing=ex*x+ey*y+ez*z, len=Math.sqrt(x*x+y*y+z*z);
+        const invLen=(facing<0?-1:1)/(len||1);
+        const nx=(rx*x+ry*y+rz*z)*invLen,ny=(ux*x+uy*y+uz*z)*invLen,nz=facing*invLen;
+        const occ=ao?(r*ao[ia]+u*ao[ib]+v*ao[ic])/255:1;
+        const edge=(1-nz)*(1-nz), D=Math.max(0,nx*lx+ny*ly+nz*lz);
+        const v1=Math.max(0,nx*hx+ny*hy+nz*hz),v2=v1*v1,v4=v2*v2,v8=v4*v4;
+        const spec=.17*v8*v8*v8*v4,base=.36+.57*D+.09*nz;
+        const alpha=glaze?Math.min(1,alphaBase*(.35+2.2*edge)):alphaBase;
+        const j=4*s,keep=(rgba[j+3]/255)*(1-alpha),combined=alpha+keep;
+        const old=keep/combined, lit=255*alpha/combined;
+        rgba[j]  =old*rgba[j]  +lit*Math.min(1,(cr*base+spec+.10*edge)*occ);
+        rgba[j+1]=old*rgba[j+1]+lit*Math.min(1,(cg*base+spec+.15*edge)*occ);
+        rgba[j+2]=old*rgba[j+2]+lit*Math.min(1,(cb*base+spec+.19*edge)*occ);
+        rgba[j+3]=255*combined;
+      }
+    }
+    return rgba;
+  }
+  globalThis.cpuRender=cpuRender;
+})();
+;
+function makeGPU(canvas){
+ const gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:true,preserveDrawingBuffer:true});
+ if(!gl)return null;
+ function program(v,f){
+  const p=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){
+   const sh=gl.createShader(type);gl.shaderSource(sh,'#version 300 es\nprecision highp float;\n'+src);gl.compileShader(sh);
+   if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
+   gl.attachShader(p,sh);
+  }
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+  return p;
+ }
+ const common='uniform mat3 axes;uniform vec2 zoom;uniform vec3 origin;vec4 project(vec3 point){vec3 q=axes*(point-origin);return vec4(q.xy*zoom,-q.z/5000.0,1.0);}';
+ const model=program(common+`
+  layout(location=0)in vec3 point;layout(location=1)in vec3 normal;layout(location=2)in float occ;
+  uniform vec4 cut;out vec3 n;out float ao;out float dist;
+  void main(){gl_Position=project(point);n=axes*normal;ao=occ;dist=dot(cut.xyz,point)-cut.w;}`,`
+  in vec3 n;in float ao;in float dist;uniform vec3 tint;uniform float alpha;out vec4 col;
+  void main(){
+   if(dist>0.0)discard;
+   vec3 N=normalize(n);if(N.z<0.0)N=-N;
+   vec3 L=normalize(vec3(-.42,.58,.7));vec3 H=normalize(L+vec3(0.,0.,1.));
+   float edge=(1.-N.z)*(1.-N.z);
+   float spec=.17*pow(max(0.,dot(N,H)),28.);
+   float light=.36+.57*max(0.,dot(N,L))+.09*N.z;
+   col=vec4(ao*(tint*light+spec+vec3(.10,.15,.19)*edge),alpha<.35?min(1.,alpha*(.35+2.2*edge)):alpha);
+  }`);
+ const slice=program(common+`
+  uniform vec3 o;uniform vec3 u;uniform vec3 v;out vec2 t;
+  void main(){t=vec2(float(gl_VertexID&1),float(gl_VertexID>>1));gl_Position=project(o+(t.x-.5)*u+(t.y-.5)*v);}`,`
+  uniform sampler2D tex;in vec2 t;out vec4 col;
+  void main(){vec4 c=texture(tex,t);if(c.a<.5)discard;col=vec4(c.rgb,1.);}`);
+ const cache=new WeakMap(),texture=gl.createTexture();
+ let lastImage;
+ function vao(mesh){
+  if(cache.has(mesh))return cache.get(mesh);
+  let a=gl.createVertexArray();gl.bindVertexArray(a);
+  [mesh.positions,mesh.normals,mesh.ao].forEach((v,i)=>{
+   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW);
+   gl.vertexAttribPointer(i,i===2?1:3,i===2?gl.UNSIGNED_BYTE:gl.FLOAT,i===2,0,0);gl.enableVertexAttribArray(i);
+  });
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.indices,gl.STATIC_DRAW);gl.bindVertexArray(null);
+  cache.set(mesh,a);return a;
+ }
+ return function draw(layers,view,w,h,plane){
+  gl.viewport(0,0,w,h);gl.depthMask(true);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const {right,up,eye,center,scale,cut}=view;
+  const project=p=>{
+   gl.useProgram(p);
+   const un=k=>gl.getUniformLocation(p,k);
+   gl.uniform3fv(un('origin'),center);gl.uniform2f(un('zoom'),2*scale/w,2*scale/h);
+   gl.uniformMatrix3fv(un('axes'),false,[0,1,2].flatMap(i=>[right[i],up[i],eye[i]]));
+   return un;
+  };
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.disable(gl.BLEND);
+  if(plane){
+   let us=project(slice);gl.bindVertexArray(null);gl.bindTexture(gl.TEXTURE_2D,texture);
+   if(lastImage!==plane.img){
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,plane.img.width,plane.img.height,0,gl.RGBA,gl.UNSIGNED_BYTE,plane.img.data);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);lastImage=plane.img;
+   }
+   for(let q of ['o','u','v'])gl.uniform3fv(us(q),plane[q]);
+   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  }
+  let un=project(model);gl.uniform4fv(un('cut'),cut);
+  gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  for(const l of layers){
+   gl.bindVertexArray(vao(l.mesh));gl.uniform3fv(un('tint'),l.color);gl.uniform1f(un('alpha'),l.opacity);
+   const render=()=>gl.drawElements(gl.TRIANGLES,l.mesh.indices.length,gl.UNSIGNED_INT,0);
+   if(l.opacity<1){
+    gl.colorMask(false,false,false,false);render();gl.colorMask(true,true,true,true);
+    gl.enable(gl.BLEND);gl.depthFunc(gl.EQUAL);gl.depthMask(false);render();
+    gl.depthMask(true);gl.depthFunc(gl.LESS);gl.disable(gl.BLEND);
+   }else render();
+  }
+  gl.bindVertexArray(null);
+  if(!plane && lastImage){
+   gl.bindTexture(gl.TEXTURE_2D,texture);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   lastImage=null;
+  }
+ };
+}
+function drawCPU(canvas,layers,view,w,h,plane){
+ const rgb=cpuRender(layers,view,w,h);
+ if(plane){
+  const {o,u,v,img}=plane,{center,right,up,scale}=view;
+  let centerP=o.map((v,j)=>v-center[j]),a=dot(right,u),b=dot(right,v),c=dot(up,u),d=dot(up,v),det=a*d-b*c;
+  if(Math.abs(det)>.01){
+   const px=dot(centerP,right),py=dot(centerP,up);
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const dx=(x+.5-w/2)/scale-px,dy=(h/2-y-.5)/scale-py,
+    i=Math.floor((.5+(dx*d-dy*b)/det)*img.width),j=Math.floor((.5+(dy*a-dx*c)/det)*img.height);
+    if(i<0||j<0||i>=img.width||j>=img.height)continue;
+    const q=(i+j*img.width)*4;
+    if(img.data[q+3]){let t=4*(x+y*w);rgb[t]=img.data[q];rgb[t+1]=img.data[q+1];rgb[t+2]=img.data[q+2];rgb[t+3]=255;}
+   }
+  }
+ }
+ canvas.getContext('2d').putImageData(new ImageData(rgb,w,h),0,0);
+}
+;
+/* LPS orientation, grid centered at the origin. STL convention: millimetres. */
+(() => {
+  'use strict';
+  globalThis.writeSTL = layers => {
+    const count = layers.reduce((n,l)=>n+l.mesh.indices.length/3,0);
+    if(!count||count>3200000)throw new (globalThis.VFInputError || Error)('Select fewer surfaces for export.');
+    const bytes=new Uint8Array(84+50*count), dv=new DataView(bytes.buffer);
+    bytes.set(new TextEncoder().encode('VoxelFold | mm | model coordinates | visualization only'));
+    dv.setUint32(80,count,true);
+    let offset=84;
+    const put=x=>{if(!Number.isFinite(x))throw new (globalThis.VFInputError || Error)('Invalid vertex.');dv.setFloat32(offset,x,true);offset+=4;};
+    for(const {mesh:{indices:t,positions:p}} of layers){
+      for(let i=0;i<t.length;i+=3){
+        const a=3*t[i], b=3*t[i+1], c=3*t[i+2];
+        const x=p[b]-p[a],y=p[b+1]-p[a+1],z=p[b+2]-p[a+2];
+        const u=p[c]-p[a],v=p[c+1]-p[a+1],w=p[c+2]-p[a+2];
+        const l=y*w-z*v, m=z*u-x*w, n=x*v-y*u, norm=Math.sqrt(l*l+m*m+n*n)||1;
+        put(l/norm);put(m/norm);put(n/norm);
+        for(let k=i;k<i+3;k++){let j=t[k]*3;put(p[j]);put(p[j+1]);put(p[j+2]);}
+        offset+=2;
+      }
+    }
+    return bytes;
+  };
+})();
+// Reconstruct a minimal NIfTI header. Never copy a source header or extension.
+function writeLabels(v){
+  if(!v.ai||!v.geometry||!v.spacingKnown||!(v.labels instanceof Uint8Array))throw Error('No AI label grid');
+  const result=new Uint8Array(352+v.labels.length),d=new DataView(result.buffer);
+  const i16=(k,n)=>d.setInt16(k,n,true),f=(k,n)=>d.setFloat32(k,n,true);
+  d.setInt32(0,348,true);
+  [3,v.nx,v.ny,v.nz,1,1,1,1].forEach((x,i)=>i16(40+2*i,x));
+  i16(68,1002);i16(70,2);i16(72,8);
+  const sp=[v.sx,v.sy,v.sz];
+  [1,...sp,1,1,1,1].forEach((x,i)=>f(76+4*i,x));
+  f(108,352);f(112,1);result[123]=2;i16(254,1);
+  for(let i=0;i<3;i++){
+    const s=i===2?1:-1;
+    for(let j=0;j<3;j++)f(280+16*i+4*j,s*v.dirs[j][i]*sp[j]);
+    f(292+16*i,s*v.origin[i]);
+  }
+  result.set([110,43,49,0],344);
+  result.set(v.labels,352);
+  return result;
+}
+function writeLegend(v,parts){
+  const rows=['id\tname\tcolor\tmethod\tsurface'];
+  for(const id of [...new Set(v.labels)].sort((a,b)=>a-b)){
+    if(!id)continue;
+    const layer=parts.find(p=>p.id===id),[title,color]=anatomy[v.ai][id];
+    rows.push([id,title,layer?.hex||color,v.ai==='synth'?'SynthSeg 2.0':'Portable AI (atlas estimate)',layer?'yes':'no'].join('\t'));
+  }
+  return new TextEncoder().encode(rows.join('\n')+'\n');
+}
+;
+/* Display planes follow the native grid, permuted and flipped for a consistent
+   radiological view. Use the same basis for 2D pixels, 3D texture, cut and pointer. */
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+function mul(v,x){return v.map(k=>k*x);}
+function clamp(x,a,b){return Math.max(a,Math.min(b,x));}
+function basis(v){
+  const dims=[v.nx,v.ny,v.nz],sp=[v.sx,v.sy,v.sz],lengths=dims.map((n,i)=>n*sp[i]);
+  const dirs=v.geometry?v.dirs:[[1,0,0],[0,1,0],[0,0,1]];
+  const score=p=>p.reduce((s,k,j)=>s+Math.abs(dirs[k][j]),0);
+  const perm=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]].sort((a,b)=>score(b)-score(a))[0];
+  const signs=perm.map((a,j)=>dirs[a][j]<0?-1:1);
+  return {dims,sp,lengths,perm,signs,dirs};
+}
+function planeSpec(b,axis){
+  const {perm,signs,dims,dirs,lengths}=b;
+  const [x,y]=[[1,2],[0,2],[0,1]][axis];
+  const i=perm[x],j=perm[y],k=perm[axis],fx=signs[x],fy=signs[y]*(y===2?-1:1);
+  return {i,j,k,fx,fy,w:dims[i],h:dims[j],width:lengths[i],height:lengths[j],
+    u:mul(dirs[i],lengths[i]*fx),v:mul(dirs[j],lengths[j]*fy)};
+}
+function pixelAt(r,p,x,y){
+  r[p.i]=p.fx>0?x:p.w-1-x;r[p.j]=p.fy>0?y:p.h-1-y;
+}
+function maskIndex(g,dims,cur){
+  const x=Math.floor((cur[0]+.5)*g.nx/dims[0]);
+  const y=Math.floor((cur[1]+.5)*g.ny/dims[1]);
+  const z=Math.floor((cur[2]+.5)*g.nz/dims[2]);
+  return x+g.nx*(y+g.ny*z);
+}
+function labelAt(st,b,cur){
+  const v=st.volume;
+  return v.labels?v.labels[cur[0]+v.nx*(cur[1]+v.ny*cur[2])]:(st.mask?.[maskIndex(st.g,b.dims,cur)]||0);
+}
+function paintPlane(st,b,p,cur,win,level,overlay){
+  const {volume:v,parts}=st;
+  const table=[];
+  if(overlay)for(const l of parts)if(l.visible && l.opacity>0)table[l.id]=l.color.map(x=>x*255);
+  const {w,h,k}=p, img=new ImageData(w,h), s=img.data, r=cur.slice();
+  for(let y=0,j=0;y<h;y++)for(let x=0;x<w;x++,j+=4){
+    pixelAt(r,p,x,y);
+    const signal=v.data[r[0]+v.nx*(r[1]+v.ny*r[2])];
+    let t=clamp((signal-level)/win+.5,0,1)*255;
+    if(v.displayInverted)t=255-t;
+    const id=labelAt(st,b,r),c=table[id];
+    if(c){s[j]=.59*t+.41*c[0];s[j+1]=.59*t+.41*c[1];s[j+2]=.59*t+.41*c[2];}
+    else s[j]=s[j+1]=s[j+2]=t;
+    s[j+3]=(id || t>13)?255:0;
+  }
+  const off=(cur[k]-(b.dims[k]-1)/2)*b.sp[k];
+  return {img,u:p.u,v:p.v,o:mul(b.dirs[k],off)};
+}
+function camera(yaw,pitch,center,scale){
+  const s=Math.sin(yaw),c=Math.cos(yaw),d=Math.cos(pitch),u=Math.sin(pitch);
+  return {right:[c,s,0],up:[-s*u,c*u,d],eye:[s*d,-c*d,u],center,scale,cut:[0,0,0,1]};
+}
+// The horizontal direction of an almost axial slice normal can flip by 180°
+// under a tiny tilt. Anchor the view to the displayed pixel axes instead.
+function clipPose(p){
+  const {u,v}=p;
+  const heading=Math.atan2(u[1],u[0]);
+  // Project the upward pixel direction (-v) onto the camera's pitch arc.
+  const vertical=Math.atan2(Math.sin(heading)*v[0]-Math.cos(heading)*v[1],-v[2]);
+  const yaw=heading+.14;
+  const pitch=clamp(vertical+(Math.abs(vertical)<.2?.09:0),-1.42,1.42);
+  const {right,up}=camera(yaw,pitch);
+  const a=dot(right,u),b=dot(right,v),c=-dot(up,u),d=-dot(up,v);
+  // Remove the viewing offset when it would strongly foreshorten the slice.
+  // Positive diagonal entries and determinant preserve both axes and handedness.
+  if(a>.45*p.width && d>.45*p.height && a*d-b*c>.45*p.width*p.height)
+    return {yaw,pitch};
+  return {yaw:heading,pitch:clamp(vertical,-Math.PI/2,Math.PI/2)};
+}
+function bounds(parts){
+  const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+  for(const l of parts){
+    const p=l.mesh.positions;
+    for(let i=0;i<p.length;i+=3)for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],p[i+j]);hi[j]=Math.max(hi[j],p[i+j]);}
+  }
+  return {center:hi.map((v,j)=>(v+lo[j])/2),size:Math.max(...hi.map((v,j)=>v-lo[j]))||1};
+}
+;
+// Two intentionally distinct dictionaries. Imported maps never inherit these names.
+const anatomy = (() => {
+  const lite={}, synth={};
+  function pair(table,left,right,name,a,b,group){
+    table[left]=['Left '+name,a,group,'left'];
+    table[right]=['Right '+name,b,group,'right'];
+  }
+  pair(lite,1,2,'frontal lobe','#71c2fb','#6097e5','surface');
+  pair(lite,3,4,'parietal lobe','#7cdec2','#42bea2','surface');
+  pair(lite,5,6,'temporal lobe','#ffa68b','#eb7b79','surface');
+  pair(lite,7,8,'occipital lobe','#c6a1ff','#a584e4','surface');
+  pair(lite,9,10,'deep cerebrum','#ffe095','#efb74d','deep');
+  pair(lite,11,12,'cerebellum','#e39bd0','#cc6cac','lower');
+  lite[13]=['Brainstem','#b6ce84','lower','midline'];
+  pair(lite,14,15,'lateral ventricle','#84eeff','#3ccada','fluid');
+  pair(synth,2,41,'cerebral white matter','#f4dfaa','#dbb98b','white');
+  pair(synth,3,42,'cerebral cortex','#83bcf4','#f59c8b','surface');
+  pair(synth,4,43,'lateral ventricle','#60e4ff','#4badd9','fluid');
+  pair(synth,5,44,'inferior lateral ventricle','#88c2ff','#6393ea','fluid');
+  pair(synth,7,46,'cerebellar white matter','#cff29d','#a6c163','lower');
+  pair(synth,8,47,'cerebellar cortex','#79e3c1','#46b797','lower');
+  pair(synth,10,49,'thalamus','#c0a4ff','#a881ed','deep');
+  pair(synth,11,50,'caudate','#ffb49c','#e78975','deep');
+  pair(synth,12,51,'putamen','#ffd27b','#e8ac56','deep');
+  pair(synth,13,52,'pallidum','#e3ed7c','#c0ca56','deep');
+  synth[14]=['Third ventricle','#6bc3ce','fluid','midline'];
+  synth[15]=['Fourth ventricle','#80c6f1','fluid','midline'];
+  synth[16]=['Brainstem','#d5b7fb','lower','midline'];
+  pair(synth,17,53,'hippocampus','#f897ce','#d96eb7','deep');
+  pair(synth,18,54,'amygdala','#ff8694','#cd596d','deep');
+  synth[24]=['Cerebrospinal fluid','#b6ddff','csf','midline'];
+  pair(synth,26,58,'nucleus accumbens','#92e5ab','#73bc87','deep');
+  pair(synth,28,60,'ventral diencephalon','#6deddb','#44bca7','deep');
+  return {lite,synth};
+})();
+;
+(() => {
+'use strict';
+const $=id=>document.getElementById(id), all=s=>Array.from(document.querySelectorAll(s));
+const nativeToken = '';
+const desktop=!!nativeToken && location.protocol==='http:' && location.hostname==='127.0.0.1';
+const methods={
+  lite:'Estimates up to 15 broad regions from adult T1 or dark-fluid FLAIR. Runs offline in the browser. Boundaries are approximate and strongly influenced by the atlas.',
+  synth:'Estimates up to 32 structures and tissues with a local CPU model. Use a full structural brain MRI. This can take several minutes.',
+  head:'Estimates the head surface and an inner region from signal intensity. No anatomical AI labels.',
+  signal:'Creates an intensity surface. Suitable for exploring other anatomy.'
+};
+const tr=s=>s||'';
+const text=(id,value)=>$(id).textContent=tr(value);
+const icons={
+  plus:'M5 12h14M12 5v14',minus:'M5 12h14',close:'M6 6l12 12M6 18 18 6',
+  lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+  down:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2M12 17v.1',
+  stack:'m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  trash:'M4 6h16M7 6l1 15h8l1-15M10 6V3h4v3M10.5 11v6M13.5 11v6',
+  sliders:'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4h4v4H7zM13 10h4v4h-4zM7 16h4v4H7z',
+  label:'M3 3h9l9 9-9 9-9-9zM8 8h1v1H8z',play:'m6 4 13 8-13 8z',pause:'M8 5v14M16 5v14',
+  fit:'M9 4H4v5M15 4h5v5M4 15v5h5M15 20h5v-5M9 12h6M12 9v6',
+  expand:'M14 4h6v6M4 14v6h6M20 4l-6 6M4 20l6-6',
+  slice:'M3 3h18v18H3zM12 3v18M3 12h18M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+  back:'m15 5-7 7 7 7',next:'m9 5 7 7-7 7',cut:'m2 8 10-5 10 5-10 5zM3 12v5l9 5 9-5v-5M12 13v9',
+  file:'M6 3h8l5 5v13H6zM14 3v6h5M9 14h7M9 17h5',warn:'M12 3 2 21h20zM12 10v4M12 17v.2',
+  eye:'M2 12q10-14 20 0-10 14-20 0M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  hide:'M3 3l18 18M5 7q-2 2-3 5 6 9 15 5M9 5q8-2 13 7l-2 3'
+};
+const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>';
+all('[data-i]').forEach(a=>a.outerHTML=svg(a.dataset.i));
+function caption(el,s){el.title=tr(s);el.setAttribute('aria-label',tr(s));}
+function fill(el){el.style.setProperty('--p',100*(+el.value-el.min)/Math.max(.00001,el.max-el.min)+'%');}
+const rgb=hex=>hex.slice(1).match(/../g).map(s=>parseInt(s,16)/255);
+const swatches=['#83b5f8','#f8a690','#6bdebe','#ba9af8','#ffd078','#cbd7eb','#67d7e8','#e9a4dc','#cdd685','#99a5fa'];
+const demoNames=['Right cerebrum','Left cerebrum','Cerebellum','Brainstem','Ventricles','Head envelope'];
+const titles={inner:'Brain candidate',outer:'Head envelope',signal:'Intensity surface'};
+const model=$('model'),sheet=$('slice');
+let st=null,b,p,plane,cur,axis=2,cut=false,spin=false,scheduled=false,prior=0,zoom=1,center=[0,0,0],size=1,yaw=-.9,pitch=.32;
+let solo=null,saved=[],worker=null,timeout=0,workerURL,activeJob=0;
+let gpu=null;
+try{gpu=makeGPU(model);}catch{gpu=null;}
+let canvas=model;
+if(!gpu && !model.getContext('2d')){
+  canvas=model.cloneNode(false);model.replaceWith(canvas);
+}
+const visible=()=>st?.parts.filter(l=>l.visible&&l.opacity>0).sort((a,b)=>b.opacity-a.opacity||a.order-b.order)||[];
+const current=()=>st?.volume;
+function open(id){if(!$(id).open)$(id).showModal();}
+function closeDialogs(){all('dialog[open]').forEach(d=>d.close());}
+function notice(title,body){
+  closeDialogs();text('noticeTitle',title);$('noticeBody').textContent=body;
+  $('choices').replaceChildren();open('notice');
+}
+function translate(){
+  all('[data-t]').forEach(el=>el.textContent=tr(el.dataset.t));
+  all('[data-a]').forEach(el=>caption(el,el.dataset.a));
+  refresh();
+}
+function addLayer(l,i){
+  const row=document.createElement('div');row.className='layer';
+  row.innerHTML='<div class="layer-title"><input type="color"><button class="name"></button><button class="solo"></button><button class="icon eye"></button></div><div class="barline"><input type="range" min="0" max="100"><output></output></div>';
+  const [color,name,one,eye,opacity]=row.querySelectorAll('input,button'), out=row.querySelector('output');
+  caption(color,tr(l.title)+tr(' color'));caption(opacity,tr(l.title)+tr(' opacity'));
+  color.value=l.hex;name.textContent=tr(l.title);caption(name,l.title);
+  function set(){
+    row.style.setProperty('--c',l.hex);row.classList.toggle('off',!l.visible);
+    opacity.value=Math.round(l.opacity*100);fill(opacity);out.textContent=opacity.value+'%';
+    eye.innerHTML=svg(l.visible?'eye':'hide');eye.setAttribute('aria-pressed',String(l.visible));
+    caption(eye,tr('Toggle ')+tr(l.title));
+    one.classList.toggle('on',solo===i);
+    one.textContent=tr(solo===i?'Back':'Solo');
+  }
+  eye.onclick=name.onclick=()=>{
+    solo=null;l.visible=!l.visible;if(l.visible&&!l.opacity)l.opacity=1;updateRows();sync();
+  };
+  color.oninput=()=>{l.hex=color.value;l.color=rgb(l.hex);set();sync();};
+  opacity.oninput=()=>{l.opacity=+opacity.value/100;l.visible=l.opacity>0;set();sync();};
+  one.onclick=()=>{
+    if(solo===i){
+      st.parts.forEach((q,j)=>Object.assign(q,saved[j]));solo=null;
+    }else{
+      if(solo===null)saved=st.parts.map(q=>({visible:q.visible,opacity:q.opacity}));
+      solo=i;st.parts.forEach((q,j)=>q.visible=i===j);l.opacity=1;
+    }
+    cut=false;home();updateRows();sync();
+  };
+  row.updateLayer=set;set();$('layers').append(row);
+}
+function updateRows(){for(const row of $('layers').children)row.updateLayer();}
+function info(){
+  const v=current();
+  text('source',v?(v.demo?'Synthetic demo':v.source):'No study');
+  $('dims').textContent=v?b.dims.join(' × '):'';
+  text('space',v?(v.spacingKnown?b.sp.map(x=>+x.toPrecision(4)).join(' × ')+' mm':'Scale unverified'):'');
+  $('tryAI').hidden=!v?.demo;
+  $('atlasControls').hidden=!v?.ai;
+  for(const node of all('[data-preset]'))node.disabled=!st?.parts.some(l=>inGroup(l,node.dataset.preset));
+  text('summary',v?.ai?(v.ai==='lite'?'Portable AI':'SynthSeg 2.0')+' · '+st.parts.length+' regions':!v?'':v.demo?'Simulated, no patient data':v.labels?'Imported labels':st.settings.kind==='head'?'Intensity and connectivity':'Intensity threshold');
+  text('kind',v?.simulated?'AI · Simulation':v?.ai==='lite'?'AI · Approximate':v?.ai==='synth'?'AI · SynthSeg':v?.demo?'Synthetic demo':v?.labels?'Label map':'Estimated');
+  text('hint',v?.ai?methods[v.ai]+' Check boundaries against the original slices.':!v?'':v.demo?'Explore these simulated shapes, or open your own MRI for local AI estimates.':v.labels?'IDs come from the label map. Click a dot to change color.':st.settings.kind==='head'?'The inner estimate can include other tissue. Compare with grayscale slices and adjust the settings.':'This surface represents a signal range. It does not establish organ boundaries.');
+  $('map').hidden=!v||v.demo||v.simulated||!v.geometry||Math.min(...b.dims)<3;
+  $('unmap').hidden=!v||!v.labels||!!v.demo||!!v.ai;
+  $('adjust').disabled=!v||Math.min(...b.dims)<3;
+  $('showall').disabled=!st?.parts.length;$('clear').hidden=!v;
+  $('noLayers').hidden=!v||st.parts.length>0;
+  $('warn').hidden=!st?.warnings.length;
+  text('warnText',st?.warnings.length?tr(st.warnings[0])+(st.warnings.length>1?'  +'+(st.warnings.length-1):''):'');
+  $('warnButton').title=st?.warnings?.map(tr).join('\n')||'';
+  $('empty').hidden=!!v;
+  for(const key of ['nav','active','tools','compass'])$(key).hidden=!v;
+  const viewNames=v?.geometry?['Front','Right','Left','Back','Top']:['−Y','−X','+X','+Y','+Z'];
+  all('[data-v]').forEach((el,i)=>el.textContent=tr(viewNames[i]));
+  all('.right button,.right input').forEach(el=>el.disabled=!v);
+  $('clip').disabled=!st?.parts.length;
+  $('overlay').disabled=!st?.parts.length;
+  all('[data-axis]').forEach(el=>{
+    const k=+el.dataset.axis;
+    el.textContent=v?.geometry?tr(['Sagittal','Coronal','Axial'][k]):['X','Y','Z'][k];
+    el.disabled=!v||(Math.min(...b.dims)<2 && b.perm[k]!==b.dims.indexOf(1));
+  });
+}
+function refresh(){
+  info();$('layers').replaceChildren();st?.parts.forEach(addLayer);$('filter').value='';filterRows();
+  if(st)sync();
+  else{
+    $('save').disabled=true;
+    for(const key of ['region','xyz','widthOut','levelOut','facts','num','tip','top','bottom','west','east'])text(key,'');
+    $('hiddenModel').hidden=true;sheet.width=sheet.height=1;sheet.style.width='1px';sheet.style.height='1px';
+    for(const id of ['win','level','position']){$(id).value=0;fill($(id));}
+    $('position').max=1;$('region').onclick=null;
+    $('clip').classList.remove('on');text('clipText','Clip at slice');
+    paint();
+  }
+}
+function sync(){
+  if(!st)return;
+  const list=visible();
+  $('save').disabled=!list.length;
+  const triangles=list.reduce((n,x)=>n+x.mesh.indices.length/3,0);
+  text('facts',list.length+' / '+st.parts.length+' · '+triangles.toLocaleString('en-US')+tr(' triangles')+' · '+(gpu?'WebGL 2':'CPU'));
+  $('hiddenModel').hidden=!!list.length||cut;
+  text('hiddenModel',st.parts.length?'All layers hidden':'Slice view only');
+  $('clip').classList.toggle('on',cut);
+  text('clipText',cut?'Close cutaway':'Clip at slice');
+  text('gesture',cut?'Far side retained · Scroll slice to move plane':'Drag to orbit · Scroll to zoom · Right-drag to pan');
+  slice();paint();
+}
+function sliceLayout(){
+  if(!st||!p)return;
+  const box=$('frame'),s=Math.min(box.clientWidth/p.width,box.clientHeight/p.height);
+  sheet.style.width=Math.max(1,Math.round(p.width*s))+'px';sheet.style.height=Math.max(1,Math.round(p.height*s))+'px';
+}
+const off=document.createElement('canvas');
+function slice(){
+  if(!st)return;
+  p=planeSpec(b,axis);
+  const v=current(),[mn,mx]=v.range,win=+$('win').value*(mx-mn)/100,level=mn+(mx-mn)*+$('level').value/100;
+  plane=paintPlane(st,b,p,cur,win,level,$('overlay').checked);
+  const {img}=plane;
+  const flat=new ImageData(new Uint8ClampedArray(img.data),p.w,p.h);
+  for(let j=3;j<flat.data.length;j+=4)flat.data[j]=255;
+  off.width=p.w;off.height=p.h;off.getContext('2d').putImageData(flat,0,0);
+  // Canvas pixels are drawable pixels. Preserve physical aspect independently from image matrix size.
+  const res=clamp(Math.max(p.w,p.h),620,1780)/Math.max(p.width,p.height);
+  sheet.width=Math.max(1,Math.round(p.width*res));sheet.height=Math.max(1,Math.round(p.height*res));
+  const ctx=sheet.getContext('2d');
+  ctx.drawImage(off,0,0,sheet.width,sheet.height);
+  if($('cross').checked){
+    const x=(p.fx>0?cur[p.i]+.5:p.w-cur[p.i]-.5)*sheet.width/p.w;
+    const y=(p.fy>0?cur[p.j]+.5:p.h-cur[p.j]-.5)*sheet.height/p.h;
+    const unit=Math.max(sheet.width,sheet.height)/430,gap=6*unit;
+    ctx.strokeStyle='#76ffe2d4';ctx.lineWidth=unit;ctx.beginPath();
+    for(const [a,d,e,f] of [[0,y,Math.max(0,x-gap),y],[x+gap,y,sheet.width,y],[x,0,x,Math.max(0,y-gap)],[x,y+gap,x,sheet.height]]){ctx.moveTo(a,d);ctx.lineTo(e,f);}
+    ctx.stroke();
+  }
+  sliceLayout();
+  all('[data-axis]').forEach(el=>el.classList.toggle('on',+el.dataset.axis===axis));
+  const id=labelAt(st,b,cur),l=st.parts.find(a=>a.id===id);
+  const shown=cur[p.k]+1;
+  $('position').max=b.dims[p.k];$('position').value=shown;
+  $('prev').disabled=shown===1;$('next').disabled=shown===b.dims[p.k];
+  $('num').textContent=shown+' / '+b.dims[p.k];
+  $('xyz').textContent=cur.map(x=>x+1).join(' · ');
+  $('region').replaceChildren();
+  if(l){const dot=document.createElement('i');dot.style.setProperty('--c',l.hex);$('region').append(dot,tr(l.title));}
+  else text('region',id?(anatomy[v.ai]?.[id]?.[0]||'Region '+id)+' (slice only)':'Unlabeled');
+  $('region').disabled=!l;
+  $('region').onclick=l?()=>$('layers').children[st.parts.indexOf(l)].querySelector('.solo').click():null;
+  for(const [i,key] of ['top','bottom','west','east'].entries())text(key,!v.geometry?'':[['S','I','A','P'],['S','I','R','L'],['A','P','R','L']][axis][i]);
+  text('tip',(p.k===2?tr('Native plane'):tr('Reformatted'))+tr('. Scroll to browse and click to locate. Disable overlay and crosshair for grayscale.'));
+  const num=x=>Math.abs(x)>=1e5?x.toExponential(1):String(+x.toPrecision(4));
+  text('widthOut',num(win));text('levelOut',num(level));
+  for(const id of ['position','win','level'])fill($(id));
+  if(cut)paint();
+}
+function move(n){if(st){cur[p.k]=clamp(n,0,b.dims[p.k]-1);slice();}}
+function pick(e){
+  if(!st)return;
+  const r=sheet.getBoundingClientRect();
+  pixelAt(cur,p,clamp(Math.floor((e.clientX-r.left)*p.w/r.width),0,p.w-1),clamp(Math.floor((e.clientY-r.top)*p.h/r.height),0,p.h-1));
+  slice();
+}
+function compass(view){
+  const c=$('compass').getContext('2d');c.clearRect(0,0,192,192);
+  c.font='bold 23px sans-serif';c.textAlign='center';c.textBaseline='middle';
+  const lines=[];
+  for(let i=0;i<3;i++)for(const k of [1,-1])lines.push({
+    x:k*view.right[i],y:-k*view.up[i],z:k*view.eye[i],
+    s:current().geometry?['LR','PA','SI'][i][k<0?1:0]:(k>0?'+':'−')+'XYZ'[i],color:['#ffb997','#85bdf5','#80e7ce'][i]});
+  for(const {x,y,z,s,color} of lines.sort((a,b)=>a.z-b.z)){
+    if(z<-.93)continue;
+    c.globalAlpha=z<0?.5:1;c.strokeStyle=c.fillStyle=color;c.lineWidth=2.4;c.beginPath();c.moveTo(96,96);c.lineTo(96+54*x,96+54*y);c.stroke();c.fillText(s,96+74*x,96+74*y);
+  }
+  c.globalAlpha=1;
+}
+function paint(){if(!scheduled){scheduled=true;requestAnimationFrame(draw);}}
+function scale(w,h,r){return Math.min(w*.88,(h-Math.min(155*r,.33*h))*.94)*zoom/size;}
+function draw(time){
+  scheduled=false;
+  if(spin&&st){if(prior)yaw+=Math.min(100,time-prior)*.00042;prior=time;paint();}
+  const w0=canvas.clientWidth,h0=canvas.clientHeight;
+  if(!w0||!h0)return;
+  const ratio=Math.min(gpu?2:1,devicePixelRatio||1,2300/Math.max(w0,h0));
+  const w=Math.max(1,Math.round(w0*ratio)),h=Math.max(1,Math.round(h0*ratio));
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  const view=camera(yaw,pitch,center,scale(w,h,ratio));
+  if(st)compass(view);
+  if(cut && st){
+    const axis=b.dirs[p.k],n=mul(axis,dot(axis,view.eye)<0?-1:1);
+    view.cut=[...n,dot(plane.o,n)];
+  }
+  if(gpu)gpu(visible(),view,w,h,cut?plane:null);else drawCPU(canvas,visible(),view,w,h,cut?plane:null);
+}
+function rotate(on){
+  spin=on;prior=0;$('spin').innerHTML=svg(on?'pause':'play');$('spin').classList.toggle('on',on);paint();
+}
+function fit(){
+  const list=visible();
+  if(list.length){({size,center}=bounds(list));size=Math.max(size,.01);}
+  else{size=b?Math.max(...b.lengths):200;center=[0,0,0];}
+  zoom=1;
+}
+function home(){yaw=-.92;pitch=.28;fit();rotate(false);if(cut)align();}
+function align(){({yaw,pitch}=clipPose(p));paint();}
+function magnify(f){zoom=clamp(zoom*f,.29,7);paint();}
+function gray(){ $('win').value=100;$('level').value=50;slice(); }
+function release(){
+  stop();solo=null;saved=[];st=b=p=plane=cur=null;axis=2;cut=false;
+  off.width=off.height=1;
+  document.body.classList.remove('big');
+  $('choices').replaceChildren();$('compass').width=192;
+  home();refresh();
+}
+function accept(result,keep){
+  const old=st;
+  st=result;
+  const v=current();b=basis(v);
+  const hasInner=st.parts.some(l=>l.kind==='inner');
+  st.parts.forEach((l,i)=>{
+    const before=keep&&old?.parts.find(q=>q.kind===l.kind&&q.id===l.id);
+    const record=anatomy[l.kind]?.[l.id];
+    l.group=record?.[2];l.side=record?.[3];
+    l.title=record?record[0]:l.kind==='demo'?demoNames[l.id-1]:titles[l.kind]||('Region '+l.id);
+    l.name=l.kind==='region'?'Region '+l.id:l.title;
+    const color=record?record[1]:l.kind==='outer'?'#c1d6e6':l.kind==='inner'?'#efaa93':l.kind==='signal'?'#88d6d2':swatches[i%swatches.length];
+    l.hex=before?before.hex:color;l.color=rgb(l.hex);
+    l.opacity=l.kind==='outer'&&hasInner?.19:l.kind==='demo'&&l.id===6?.24:1;
+    l.visible=l.group!=='csf'&&!(l.kind==='demo'&&l.id===6);l.order=st.parts.length-i;
+  });
+  if(v.ai){
+    const groups=['surface','lower','deep','fluid','white','csf'];
+    st.parts.sort((a,b)=>groups.indexOf(a.group)-groups.indexOf(b.group)||a.id-b.id);
+  }
+  if(!keep){
+    cur=b.dims.map(x=>Math.floor(x/2));
+    if(v.demo)cur=[Math.floor(v.nx*.62),Math.floor(v.ny*.5),Math.floor(v.nz*.60)];
+    axis=b.perm.indexOf(b.dims.includes(1)?b.dims.indexOf(1):2);
+    $('win').value=100;$('level').value=50;$('overlay').checked=true;$('cross').checked=true;
+  }
+  cut=false;solo=null;saved=[];home();refresh();
+  if(!keep&&!v.demo&&matchMedia('(max-width:1030px)').matches)$('stage').scrollIntoView({block:'start'});
+}
+function stop(){
+  activeJob++;clearTimeout(timeout);
+  if(worker){worker.terminate();worker=null;}
+  if(workerURL){URL.revokeObjectURL(workerURL);workerURL=null;}
+  $('progress').close();
+}
+function failed(message){
+  stop();
+  notice('Import or reconstruction stopped',tr(message)+(st?'\n'+tr('The previous result is still displayed.'):''));
+}
+function run(job){
+  stop();closeDialogs();rotate(false);
+  text('activity','Preparing local processing');open('progress');
+  const ticket=activeJob;
+  const native=desktop&&job.options?.kind==='synth'&&!job.map;
+  $('inferenceNote').hidden=!native;
+  if(native)job.connection={token:nativeToken,endpoint:new URL('/segment',location.origin).href};
+  try{
+    workerURL=URL.createObjectURL(new Blob([$('workerSource').textContent],{type:'text/javascript'}));
+    worker=new Worker(workerURL);
+    timeout=setTimeout(()=>failed('Timed out. Reduce input size or detail.'),native?3600000:300000);
+    worker.onerror=e=>{e.preventDefault();if(ticket===activeJob)failed('Local worker failed. Download the complete HTML and use a recent browser.');};
+    worker.onmessage=({data})=>{
+      if(ticket!==activeJob)return;
+      if(data.message){text('activity',data.message);return;}
+      if(data.error){failed(data.error);return;}
+      stop();
+      if(data.choices){
+        const details=tr('Select a series and verify the slice count.');
+        notice('Choose series',details+(data.skipped?'\n'+tr('Skipped files ')+data.skipped:'')+(data.problem?'\n'+tr(data.problem):''));
+        data.choices.forEach((c,i)=>{
+          const btn=document.createElement('button');btn.className='outline block';
+          btn.textContent='#'+(i+1)+' · '+c.desc+' · '+c.cols+' × '+c.rows+' × '+c.frames;
+          btn.onclick=()=>run({...job,choice:i});$('choices').append(btn);
+        });
+        return;
+      }
+      accept(data.result,!!job.volume);
+    };
+    worker.postMessage(job);
+  }catch{failed('This task needs a recent desktop browser.');}
+}
+function importFiles(list){
+  const files=Array.from(list);
+  if(files.length)run({files,options:{kind:$('method').value}});
+}
+function choose(input,cb){
+  const el=$(input);el.value='';
+  el.onchange=()=>{const files=[...el.files];el.value='';if(files.length)cb(files);};el.click();
+}
+function inGroup(l,key){
+  return key==='deep'?['deep','fluid','lower'].includes(l.group):
+    key==='fluid'?['fluid','csf'].includes(l.group):l.side===key;
+}
+function filterRows(){
+  const query=$('filter').value.toLowerCase().trim();
+  let matches=0;
+  Array.from($('layers').children).forEach((row,i)=>{
+    row.hidden=!st.parts[i].title.toLowerCase().includes(query);
+    if(!row.hidden)matches++;
+  });
+  $('noMatch').hidden=!query||!!matches;
+}
+function showSettings(defaults){
+  const opts=defaults?{}:st.settings;
+  $('detail').value=opts.detail??1;
+  $('mode').value=opts.kind||(defaults?st.settings.kind:'head');
+  $('modeRow').hidden=!!current().simulated||!!current().labels&&!current().ai;
+  for(const [key,value] of Object.entries({outer:opts.headThreshold||0,inner:opts.brainThreshold||0,erosion:opts.erosionMM||3.5,signal:opts.signal||105})){
+    const el=$(key);el.value=value;
+    el.oninput=()=>{fill(el);el.nextElementSibling.textContent=el.value;};el.oninput();
+  }
+  $('mode').onchange=()=>{
+    text('modeNote',$('modeRow').hidden?'':methods[$('mode').value]);
+    $('headControls').hidden=$('modeRow').hidden||$('mode').value!=='head';
+    $('signalControls').hidden=$('modeRow').hidden||$('mode').value!=='signal';
+  };
+  $('mode').onchange();open('settings');
+}
+function download(ext){
+  try{
+    const bytes=ext==='nii'?writeLabels(current()):ext==='tsv'?writeLegend(current(),st.parts):ext==='glb'?writeGLB(visible()):writeSTL(visible());
+    const url=URL.createObjectURL(new Blob([bytes],{type:ext==='nii'?'application/octet-stream':ext==='tsv'?'text/tab-separated-values':ext==='glb'?'model/gltf-binary':'model/stl'}));
+    const el=document.createElement('a');
+    el.href=url;el.download=((current().demo||current().simulated)?'VoxelFold-Demo':current().ai?'VoxelFold-'+current().ai:'VoxelFold-Model')+'.'+ext;
+    document.body.append(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
+    $('exportDialog').close();
+  }catch(e){notice('Export failed','Try reducing model detail or the number of visible surfaces.');}
+}
+function bind(){
+  for(const id of ['method','mode']){
+    if(!desktop)$(id).querySelector('[value=synth]').remove();
+    $(id).value=desktop?'synth':'lite';
+  }
+  $('method').onchange=()=>text('methodNote',methods[$('method').value]);
+  $('method').onchange();
+  $('filter').oninput=filterRows;
+  for(const node of all('[data-preset]'))node.onclick=()=>{
+    solo=null;
+    for(const l of st.parts){l.visible=inGroup(l,node.dataset.preset);if(l.visible&&!l.opacity)l.opacity=1;}
+    cut=false;updateRows();home();sync();
+  };
+  $('help').onclick=()=>open('guide');
+  $('open').onclick=$('emptyOpen').onclick=()=>open('importDialog');
+  $('tryAI').onclick=()=>run({simulate:true,options:{kind:'lite'}});
+  $('demo').onclick=$('emptyDemo').onclick=()=>run({demo:true});
+  $('choose').onclick=()=>choose('files',importFiles);
+  $('folder').onclick=()=>choose('directory',importFiles);
+  $('clear').onclick=release;
+  $('cancel').onclick=stop;
+  $('progress').oncancel=e=>{e.preventDefault();stop();};
+  $('notice').onclose=()=>{if(!$('notice').open)$('choices').replaceChildren();};
+  all('.close').forEach(el=>el.onclick=()=>el.closest('dialog').close());
+  $('warnButton').onclick=()=>notice('Data and model notes',st.warnings.map(tr).join('\n\n'));
+  $('showall').onclick=()=>{
+    $('filter').value='';filterRows();solo=null;st.parts.forEach(l=>{l.visible=true;if(l.opacity===0)l.opacity=1;});
+    updateRows();fit();sync();
+  };
+  $('map').onclick=()=>choose('labelFile',files=>{
+    if(st&&!current().demo&&!current().simulated)run({volume:current(),map:files[0],options:st.settings});
+  });
+  $('unmap').onclick=()=>run({volume:current(),remove:true,options:{...st.settings,kind:'head'}});
+  $('adjust').onclick=()=>showSettings(false);$('auto').onclick=()=>showSettings(true);
+  $('apply').onclick=()=>run({volume:current(),options:{
+    detail:+$('detail').value,kind:$('mode').value,headThreshold:+$('outer').value,
+    brainThreshold:+$('inner').value,erosionMM:+$('erosion').value,signal:+$('signal').value
+  }});
+  $('save').onclick=()=>{
+    const v=current();
+    $('exportInfo').textContent=visible().length+tr(' surfaces')+((v.demo||v.simulated)?tr(' · Synthetic demo'):'')+
+      (!v.geometry||!v.spacingKnown?'\n'+tr('Orientation or scale is unverified. Export uses the current approximate grid.'):'')+
+      (st.warnings.length?'\n'+st.warnings.map(tr).join('\n'):'');
+    $('labelExport').hidden=!v.ai;
+    open('exportDialog');
+  };
+  $('nii').onclick=()=>download('nii');$('tsv').onclick=()=>download('tsv');
+  $('glb').onclick=()=>download('glb');$('stl').onclick=()=>download('stl');
+  $('win').oninput=$('level').oninput=$('cross').onchange=$('overlay').onchange=slice;
+  $('defaultGray').onclick=gray;
+  $('position').oninput=e=>move(+e.target.value-1);
+  $('prev').onclick=()=>move(cur[p.k]-1);$('next').onclick=()=>move(cur[p.k]+1);
+  $('clip').onclick=()=>{cut=!cut;rotate(false);fit();if(cut)align();else home();sync();};
+  all('[data-axis]').forEach(el=>el.onclick=()=>{
+    axis=+el.dataset.axis;slice();if(cut){rotate(false);align();}
+  });
+  $('expand').onclick=()=>{
+    document.body.classList.toggle('big');sliceLayout();paint();
+    if(matchMedia('(max-width:1030px)').matches)$('frame').scrollIntoView({block:'center'});
+  };
+  let scroll=0;
+  $('frame').addEventListener('wheel',e=>{
+    if(!st)return;
+    e.preventDefault();scroll+=e.deltaY*(e.deltaMode?16:1);
+    if(Math.abs(scroll)>14){move(cur[p.k]+Math.sign(scroll));scroll=0;}
+  },{passive:false});
+  sheet.onpointerdown=e=>{sheet.setPointerCapture(e.pointerId);pick(e);};
+  sheet.onpointermove=e=>{if(sheet.hasPointerCapture(e.pointerId))pick(e);};
+  sheet.onkeydown=e=>{if(st&&e.key.startsWith('Arrow')){e.preventDefault();move(cur[p.k]+(['ArrowRight','ArrowUp'].includes(e.key)?1:-1));}};
+  $('home').onclick=canvas.ondblclick=home;
+  $('more').onclick=()=>magnify(1.2);$('less').onclick=()=>magnify(1/1.2);
+  $('spin').onclick=()=>rotate(!spin);
+  all('[data-v]').forEach(el=>el.onclick=()=>{
+    [yaw,pitch]=[[0,0],[-Math.PI/2,0],[Math.PI/2,0],[Math.PI,0],[0,Math.PI/2]][+el.dataset.v];rotate(false);
+  });
+  canvas.oncontextmenu=e=>e.preventDefault();
+  const touch=new Map();
+  canvas.onpointerdown=e=>{
+    if(!st)return;
+    rotate(false);canvas.setPointerCapture(e.pointerId);
+    touch.set(e.pointerId,[e.clientX,e.clientY,e.button===2||e.shiftKey]);
+  };
+  canvas.onpointermove=e=>{
+    if(!st||!touch.has(e.pointerId))return;
+    const [x,y,pan]=touch.get(e.pointerId),dx=e.clientX-x,dy=e.clientY-y;
+    touch.set(e.pointerId,[e.clientX,e.clientY,pan]);
+    if(touch.size===2){
+      const other=[...touch].find(([id])=>id!==e.pointerId)[1];
+      const dst=(a,b)=>Math.max(3,Math.hypot(a-other[0],b-other[1]));
+      magnify(dst(e.clientX,e.clientY)/dst(x,y));return;
+    }
+    if(pan){
+      const {right,up}=camera(yaw,pitch),s=scale(canvas.clientWidth,canvas.clientHeight,1);
+      center=center.map((k,i)=>k+(dy*up[i]-dx*right[i])/s);
+    }else{yaw-=dx*.008;pitch=clamp(pitch+dy*.008,-Math.PI/2,Math.PI/2);}
+    paint();
+  };
+  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>touch.delete(e.pointerId);
+  canvas.addEventListener('wheel',e=>{if(st){e.preventDefault();magnify(Math.exp(-e.deltaY*.0017));}},{passive:false});
+  canvas.onkeydown=e=>{
+    if(!st)return;
+    if(e.key.startsWith('Arrow')){
+      e.preventDefault();yaw+=(e.key==='ArrowLeft'?1:e.key==='ArrowRight'?-1:0)*.14;
+      pitch=clamp(pitch+(e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0)*.14,-Math.PI/2,Math.PI/2);paint();
+    }
+    if(e.key==='0')home();
+    if(e.key==='+'||e.key==='=')magnify(1.13);if(e.key==='-')magnify(.88);
+  };
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();rotate(false);});
+  canvas.addEventListener('webglcontextrestored',()=>{gpu=makeGPU(canvas);paint();});
+  window.addEventListener('dragover',e=>{
+    e.preventDefault();
+    if(e.dataTransfer.types.includes('Files')&&!worker)$('dropzone').hidden=false;
+  });
+  window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('dropzone').hidden=true;});
+  window.addEventListener('drop',e=>{
+    e.preventDefault();$('dropzone').hidden=true;
+    if(!worker&&e.dataTransfer.files.length)importFiles(e.dataTransfer.files);
+  });
+  const observer=new ResizeObserver(()=>{sliceLayout();paint();});
+  observer.observe($('stage'));observer.observe($('frame'));
+}
+bind();translate();run({demo:true});
+})();</script>
+</body></html>
